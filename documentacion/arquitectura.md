@@ -60,3 +60,13 @@ Decisiones principales:
 ## Autenticación
 
 `POST /api/autenticacion/iniciar-sesion` verifica la contraseña (bcrypt) y devuelve un token JWT firmado con `CLAVE_SECRETA`. El frontend lo guarda en `sessionStorage` y lo envía en la cabecera `Authorization: Bearer`. El token lleva una huella de la contraseña guardada: al cambiarla, los tokens anteriores dejan de valer. Todos los endpoints, salvo `/api/salud`, el inicio de sesión y el registro (cerrado por defecto), lo exigen.
+
+## Caja, cobros, compras y gastos (migración 0005)
+
+- **Cobros** (`pagos_venta`): cada venta al contado guarda un cobro por su total; una venta al crédito queda `pendiente` hasta que sus abonos lo cubren. Los reembolsos son cobros negativos. Saldo = total − suma de cobros.
+- **Descuento**: se reparte entre las líneas (`detalle_ventas.descuento`) para que las devoluciones y la ganancia salgan exactas. El límite de los vendedores está en `negocio.descuento_vendedor`.
+- **Devolución parcial**: solo el administrador. Baja `ventas.total`, regresa el stock y reembolsa únicamente lo cobrado de más. Si se devuelve todo, se anula la venta.
+- **Caja** (`cajas`, `movimientos_caja`): un turno abierto por persona. Esperado = inicial + cobros en efectivo − reembolsos + ingresos − retiros. Sin caja abierta se puede vender, pero ese efectivo no pertenece a ningún turno.
+- **Compras**: suman stock y dejan como costo del producto el de la última compra. **Gastos**: se restan de la ganancia bruta en Análisis. Ambos son solo para el administrador.
+- `pagos_venta`, `movimientos_caja` y `movimientos_stock` son de solo inserción para el rol `bi_aplicacion`.
+- `frontend/librerias` contiene Tailwind, Lucide, Chart.js y la fuente Inter: no se usa ningún CDN.

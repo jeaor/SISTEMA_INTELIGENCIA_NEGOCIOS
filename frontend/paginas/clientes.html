@@ -7,13 +7,13 @@
     <title>Clientes - Business BI</title>
     
     <!-- Tailwind CSS -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="../librerias/tailwind.js"></script>
     
     <!-- Tus estilos personalizados -->
     <link rel="stylesheet" href="../estilos/style.css">
     
     <!-- Iconos (Lucide) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../librerias/lucide.js"></script>
 
     <!-- Sesión, llamadas a la API y utilidades compartidas -->
     <script src="../scripts/api.js"></script>
@@ -54,6 +54,18 @@
                 <a href="./inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
                     <i data-lucide="package" class="w-5 h-5"></i>
                     Inventario
+                </a>
+                <a href="./caja.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                    Caja
+                </a>
+                <a href="./compras.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="truck" class="w-5 h-5"></i>
+                    Compras
+                </a>
+                <a href="./gastos.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="banknote-arrow-down" class="w-5 h-5"></i>
+                    Gastos
                 </a>
 
                 <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
@@ -107,10 +119,6 @@
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     Agregar Cliente
                 </button>
-                <!-- <button class="p-2 text-slate-400 hover:text-slate-600 relative">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
-                </button> -->
             </div>
         </header>
 

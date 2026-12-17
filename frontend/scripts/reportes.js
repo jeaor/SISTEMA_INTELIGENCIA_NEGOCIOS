@@ -15,9 +15,24 @@ const REPORTES = {
             { titulo: 'Cliente', valor: (v) => v.cliente || 'Público general' },
             { titulo: 'Método de pago', valor: (v) => BI.metodoPago(v.metodo_pago) },
             { titulo: 'Estado', valor: (v) => v.estado },
+            { titulo: 'Descuento (S/)', valor: (v) => v.descuento.toFixed(2), numero: true },
             { titulo: 'Total (S/)', valor: (v) => v.total.toFixed(2), numero: true },
         ],
         total: (filas) => filas.filter((v) => v.estado !== 'anulado').reduce((s, v) => s + v.total, 0),
+    }),
+    'Cuentas por Cobrar': async () => ({
+        filas: await BI.apiTodo('/ventas', { estado: 'pendiente' }),
+        columnas: [
+            { titulo: 'Cliente', valor: (v) => v.cliente || 'Público general' },
+            { titulo: 'Teléfono', valor: (v) => v.cliente_telefono || '' },
+            { titulo: 'Venta', valor: (v) => v.codigo },
+            { titulo: 'Fecha', valor: (v) => BI.fecha(v.fecha, false) },
+            { titulo: 'Días', valor: (v) => Math.floor((Date.now() - new Date(v.fecha)) / 86400000), numero: true },
+            { titulo: 'Total (S/)', valor: (v) => v.total.toFixed(2), numero: true },
+            { titulo: 'Pagado (S/)', valor: (v) => v.pagado.toFixed(2), numero: true },
+            { titulo: 'Debe (S/)', valor: (v) => v.saldo.toFixed(2), numero: true },
+        ],
+        total: (filas) => filas.reduce((s, v) => s + v.saldo, 0),
     }),
     Clientes: async () => ({
         filas: await BI.apiTodo('/clientes'),
@@ -60,6 +75,8 @@ const REPORTES = {
                 `Producto más vendido: ${analisis.producto_top || '—'}`,
                 ...(BI.esAdmin() ? [
                     `Ganancia bruta: ${analisis.ganancia === null ? 'sin costos registrados' : BI.moneda(analisis.ganancia)}`,
+                    `Gastos: ${BI.moneda(analisis.gastos)}`,
+                    `Ganancia final (bruta menos gastos): ${analisis.ganancia_neta === null ? 'sin costos registrados' : BI.moneda(analisis.ganancia_neta)}`,
                     `Ventas sin costo registrado (no incluidas en la ganancia): ${BI.moneda(analisis.ingresos_sin_costo)}`,
                 ] : []),
             ],

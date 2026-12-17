@@ -1,6 +1,6 @@
 // scripts/ventas.js
 // Registro de ventas: KPIs, flujo diario, historial con búsqueda y filtros,
-// registro de nuevas ventas y anulación.
+// y registro de nuevas ventas. El detalle de cada venta está en ticket.js.
 
 lucide.createIcons();
 
@@ -8,6 +8,7 @@ const tablaVentas = document.getElementById('tablaVentas');
 const graficoFlujo = document.getElementById('graficoFlujo');
 const buscarVenta = document.getElementById('buscarVenta');
 const filtroEstado = document.getElementById('filtroEstado');
+const avisoPorCobrar = document.getElementById('avisoPorCobrar');
 const COLUMNAS = 7;
 const LIMITE = 200;
 
@@ -25,6 +26,8 @@ async function cargarResumen() {
         BI.ponerKpi('kpiMes', BI.moneda(datos.ventas_mes));
         BI.ponerKpi('kpiTransacciones', BI.numero(datos.transacciones_mes));
         BI.ponerKpi('kpiMetodo', datos.metodo_mas_usado ? BI.metodoPago(datos.metodo_mas_usado) : 'Sin ventas');
+        avisoPorCobrar.classList.toggle('hidden', !datos.por_cobrar);
+        avisoPorCobrar.textContent = `Tus clientes te deben ${BI.moneda(datos.por_cobrar)}. Pulsa aquí para ver las ventas pendientes.`;
         dibujarFlujo(datos.flujo_diario);
     } catch (error) {
         const { titulo, detalle } = BI.mensajeCarga(error);
@@ -102,26 +105,15 @@ async function cargarVentas() {
             <td class="px-6 py-4 text-slate-600">${BI.fecha(v.fecha)}</td>
             <td class="px-6 py-4 text-slate-600">${BI.metodoPago(v.metodo_pago)}</td>
             <td class="px-6 py-4">${BI.insigniaEstado(v.estado)}</td>
-            <td class="px-6 py-4 text-right font-medium text-slate-800">${BI.moneda(v.total)}</td>
+            <td class="px-6 py-4 text-right font-medium text-slate-800">${BI.moneda(v.total)}
+                ${v.saldo ? `<p class="text-xs font-normal text-amber-700">Debe ${BI.moneda(v.saldo)}</p>` : ''}</td>
             <td class="px-6 py-4 text-right">
-                ${v.estado === 'anulado' ? '' : BI.botonSoloAdmin({
-                    icono: 'ban',
-                    titulo: 'Anular venta y devolver stock',
-                    alPulsar: `anularVenta('${v.id}', '${v.codigo}')`,
-                })}
+                <button onclick="verVenta(ventasMostradas.find((v) => v.id === '${v.id}'))" title="Ver ticket y opciones" aria-label="Ver ticket y opciones de ${v.codigo}"
+                    class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                    <i data-lucide="receipt-text" class="w-4 h-4"></i></button>
             </td>
         </tr>`).join('') + BI.filaLimite(COLUMNAS, ventasMostradas.length, LIMITE);
     BI.refrescarIconos();
-}
-
-async function anularVenta(id, codigo) {
-    if (!confirm(`¿Anular la venta ${codigo}?\n\nLos productos volverán al inventario y la venta dejará de contar en los reportes.`)) return;
-    try {
-        await BI.api(`/ventas/${id}/anular`, { metodo: 'POST' });
-        await Promise.all([cargarVentas(), cargarResumen()]);
-    } catch (error) {
-        alert(error.message);
-    }
 }
 
 async function exportarVentas() {
@@ -143,7 +135,9 @@ async function exportarVentas() {
         { titulo: 'Productos', valor: (v) => v.lineas.map((l) => `${l.cantidad} x ${l.producto}`).join(', ') },
         { titulo: 'Método de pago', valor: (v) => BI.metodoPago(v.metodo_pago) },
         { titulo: 'Estado', valor: (v) => v.estado },
+        { titulo: 'Descuento (S/)', valor: (v) => v.descuento.toFixed(2) },
         { titulo: 'Total (S/)', valor: (v) => v.total.toFixed(2) },
+        { titulo: 'Por cobrar (S/)', valor: (v) => v.saldo.toFixed(2) },
     ], filas);
 }
 
@@ -155,6 +149,7 @@ const inputProducto = document.getElementById('ventaProducto');
 const listaResultados = document.getElementById('ventaResultados');
 const listaLineas = document.getElementById('ventaLineas');
 const textoTotal = document.getElementById('ventaTotal');
+const inputDescuento = document.getElementById('ventaDescuento');
 const textoStock = document.getElementById('ventaStock');
 const MAXIMO_RESULTADOS = 8;
 
@@ -166,6 +161,7 @@ async function abrirModalVenta() {
     carrito = [];
     productosDisponibles = [];
     inputProducto.value = '';
+    inputDescuento.value = '';
     buscarProductos();
     pintarCarrito();
     mostrarAvisoPago();
@@ -236,6 +232,9 @@ async function mostrarAvisoPago() {
             `<ol class="mt-1 space-y-0.5 list-decimal list-inside text-indigo-700">
                 ${pasos.map((p) => `<li>${p}</li>`).join('')}
             </ol>`);
+    } else if (metodo === 'credito') {
+        avisoPago.innerHTML = cajaAviso('amber', 'hand-coins', 'Venta al crédito', `
+            <p class="mt-1">Elige el cliente que queda debiendo. Cuando pague todo o una parte, regístralo desde el ticket de la venta con «Cobrar».</p>`);
     } else if (metodo === 'yape_plin') {
         avisoPago.innerHTML = cajaAviso('violet', 'qr-code', 'Cobro con Yape / Plin', '<p class="mt-1 text-violet-700">Cargando código QR…</p>');
         avisoPago.classList.remove('hidden');
@@ -314,6 +313,9 @@ function agregarProducto(producto) {
 const centimos = ({ producto, cantidad }) => Math.round(producto.precio * 100) * (cantidad || 0);
 const cantidadValida = ({ producto, cantidad }) => Number.isInteger(cantidad) && cantidad >= 1 && cantidad <= producto.stock;
 
+const subtotalCarrito = () => carrito.reduce((suma, l) => suma + centimos(l), 0);
+const centimosDescuento = () => Math.round(Number(inputDescuento.value) * 100);
+
 function pintarCarrito() {
     listaLineas.innerHTML = carrito.map((l) => `
         <div data-linea="${l.producto.id}" class="px-4 py-3 flex items-center gap-3 text-sm">
@@ -343,7 +345,9 @@ function actualizarTotales() {
         campo.classList.toggle('border-rose-400', !valida);
         campo.classList.toggle('text-rose-600', !valida);
     }
-    textoTotal.textContent = BI.moneda(carrito.reduce((suma, l) => suma + centimos(l), 0) / 100);
+    const aPagar = subtotalCarrito() - centimosDescuento();
+    inputDescuento.classList.toggle('border-rose-400', aPagar < 0);
+    textoTotal.textContent = BI.moneda(Math.max(aPagar, 0) / 100);
 }
 
 async function guardarVenta() {
@@ -357,18 +361,27 @@ async function guardarVenta() {
         return;
     }
 
-    // Solo se envían ids y cantidades: el servidor calcula precios y total.
+    if (centimosDescuento() < 0 || centimosDescuento() > subtotalCarrito()) {
+        alert('El descuento debe estar entre 0 y el importe de la venta.');
+        return;
+    }
+    if (selectMetodo.value === 'credito' && !selectCliente.value) {
+        alert('Para vender al crédito elige el cliente que queda debiendo.');
+        return;
+    }
+
+    // Se envían ids, cantidades y descuento: el servidor calcula precios y total.
     const datos = {
         cliente_id: selectCliente.value || null,
         metodo_pago: selectMetodo.value,
+        descuento: (centimosDescuento() / 100).toFixed(2),
         lineas: carrito.map((l) => ({ producto_id: l.producto.id, cantidad: l.cantidad })),
     };
     try {
         const venta = await BI.conBotonOcupado(document.getElementById('btnGuardarVenta'),
             () => BI.api('/ventas', { metodo: 'POST', datos }));
         cerrarModalVenta();
-        await Promise.all([cargarVentas(), cargarResumen()]);
-        alert(`Venta ${venta.codigo} registrada por ${BI.moneda(venta.total)}.`);
+        await ventaCambiada(venta); // Muestra el ticket.
     } catch (error) {
         alert(`No se pudo registrar la venta.\n\n${error.message}`);
     }
@@ -403,7 +416,16 @@ document.getElementById('formVenta').addEventListener('submit', (evento) => even
 selectMetodo.addEventListener('change', mostrarAvisoPago);
 buscarVenta.addEventListener('input', BI.demorar(cargarVentas));
 filtroEstado.addEventListener('change', cargarVentas);
+inputDescuento.addEventListener('input', actualizarTotales);
+avisoPorCobrar.addEventListener('click', () => {
+    filtroEstado.value = 'pendiente';
+    cargarVentas();
+    tablaVentas.scrollIntoView({ block: 'center' });
+});
 document.getElementById('btnExportar').addEventListener('click', exportarVentas);
 
+// La campana enlaza a las ventas pendientes con ?estado=pendiente.
+filtroEstado.value = new URLSearchParams(location.search).get('estado') || '';
+if (filtroEstado.selectedIndex < 0) filtroEstado.value = '';
 cargarResumen();
 cargarVentas();

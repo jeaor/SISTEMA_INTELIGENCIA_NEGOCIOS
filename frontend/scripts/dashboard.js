@@ -10,8 +10,8 @@ const COLORES_METODO = {
     tarjeta: '#6366F1',
     transferencia: '#F59E0B',
     yape_plin: '#8B5CF6',
+    credito: '#E11D48',
 };
-const CLAVE_META = 'metaMensual';
 
 const graficoTendencia = document.getElementById('graficoTendencia');
 const graficoMetodos = document.getElementById('graficoMetodos');
@@ -19,6 +19,7 @@ const leyendaMetodos = document.getElementById('leyendaMetodos');
 const tablaPedidos = document.getElementById('tablaPedidos');
 
 let ventasDelMes = null;
+let metaMensual = null;
 
 async function cargarTablero() {
     BI.panelEstado(graficoTendencia, 'cargando');
@@ -27,7 +28,7 @@ async function cargarTablero() {
 
     let datos;
     try {
-        datos = await BI.api('/tablero');
+        [datos, { meta_mensual: metaMensual }] = await Promise.all([BI.api('/tablero'), BI.api('/negocio')]);
     } catch (error) {
         const { titulo, detalle } = BI.mensajeCarga(error);
         BI.panelEstado(graficoTendencia, 'error', titulo, detalle);
@@ -51,6 +52,7 @@ async function cargarTablero() {
     pintarPedidos(datos.pedidos_recientes);
 
     ventasDelMes = datos.ventas_mes;
+    await traerMetaAnterior();
     pintarMeta();
 }
 
@@ -150,12 +152,30 @@ function pintarPedidos(pedidos) {
 }
 
 // ---------------------------------------------------------------- Meta mensual
-// El modelo de datos no tiene una tabla de metas, así que el objetivo se guarda
-// en este navegador; el avance (ventas del mes) sí sale de la base de datos.
+// Se guarda en la base de datos: todos ven la misma y la define el administrador.
+
+const botonMeta = document.getElementById('btnMeta');
+botonMeta.hidden = !BI.esAdmin();
+
+async function guardarMeta(valor) {
+    ({ meta_mensual: metaMensual } = await BI.api('/negocio', { metodo: 'PATCH', datos: { meta_mensual: valor } }));
+}
+
+// Antes la meta se guardaba en el navegador: se pasa una sola vez a la base.
+async function traerMetaAnterior() {
+    const anterior = Number(localStorage.getItem('metaMensual'));
+    if (!BI.esAdmin() || !anterior) return;
+    try {
+        if (metaMensual === null) await guardarMeta(anterior.toFixed(2));
+        localStorage.removeItem('metaMensual');
+    } catch {
+        // Se volverá a intentar la próxima vez.
+    }
+}
 
 function pintarMeta() {
     if (ventasDelMes === null) return;
-    const meta = Number(localStorage.getItem(CLAVE_META)) || 0;
+    const meta = metaMensual || 0;
     const actual = document.getElementById('metaActual');
     const objetivo = document.getElementById('metaObjetivo');
     const barra = document.getElementById('metaBarra');
@@ -167,7 +187,7 @@ function pintarMeta() {
         objetivo.textContent = 'vendido este mes';
         barra.style.width = '0%';
         porcentaje.textContent = 'Sin meta definida';
-        mensaje.textContent = 'Pulsa el lápiz para definir tu meta de ventas del mes.';
+        mensaje.textContent = BI.esAdmin() ? 'Pulsa el lápiz para definir la meta de ventas del mes.' : 'El administrador puede definir la meta del mes.';
         return;
     }
     const avance = Math.round((ventasDelMes / meta) * 100);
@@ -180,19 +200,15 @@ function pintarMeta() {
 }
 
 function definirMeta() {
-    const actual = localStorage.getItem(CLAVE_META) || '';
-    const respuesta = prompt('Meta de ventas para este mes (S/):', actual);
-    if (respuesta === null) return;
-    const valor = Number(respuesta.replace(',', '.'));
-    if (respuesta.trim() === '' || valor === 0) {
-        localStorage.removeItem(CLAVE_META);
-    } else if (!Number.isFinite(valor) || valor < 0) {
-        alert('Ingresa un monto válido, por ejemplo 5000.');
-        return;
-    } else {
-        localStorage.setItem(CLAVE_META, String(valor));
-    }
-    pintarMeta();
+    BI.formulario({
+        titulo: 'Meta mensual',
+        campos: [{
+            nombre: 'meta', etiqueta: 'Meta de ventas del mes (S/)', tipo: 'number', valor: metaMensual ?? '',
+            atributos: 'min="1" step="0.01"', ayuda: 'Déjalo vacío para quitar la meta.',
+        }],
+        enviar: ({ meta }) => guardarMeta(meta || null),
+        despues: pintarMeta,
+    });
 }
 
 cargarTablero();

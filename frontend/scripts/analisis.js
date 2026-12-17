@@ -74,6 +74,8 @@ async function cargarAnalisis() {
 function pintarGanancia(datos) {
     BI.ponerKpi('kpiGanancia', datos.ganancia === null ? 'Sin costos' : BI.moneda(datos.ganancia));
     BI.ponerKpi('kpiMargen', datos.margen === null ? '—' : `${datos.margen.toLocaleString('es-PE')}%`);
+    BI.ponerKpi('kpiGastos', BI.moneda(datos.gastos));
+    BI.ponerKpi('kpiNeta', datos.ganancia_neta === null ? 'Sin costos' : BI.moneda(datos.ganancia_neta));
     const aviso = document.getElementById('avisoCosto');
     aviso.classList.toggle('hidden', !datos.ingresos_sin_costo);
     aviso.textContent = `La ganancia no incluye ${BI.moneda(datos.ingresos_sin_costo)} en ventas de productos que no tenían costo registrado. Regístralo en Inventario para las próximas ventas.`;

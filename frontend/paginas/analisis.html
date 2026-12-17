@@ -7,14 +7,14 @@
     <title>Análisis - Business BI</title>
     
     <!-- Tailwind CSS -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="../librerias/tailwind.js"></script>
     
     <!-- Tus estilos personalizados -->
     <link rel="stylesheet" href="../estilos/style.css">
     
     <!-- Iconos (Lucide) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="../librerias/lucide.js"></script>
+    <script src="../librerias/chart.js"></script>
 
     <!-- Sesión, llamadas a la API y utilidades compartidas -->
     <script src="../scripts/api.js"></script>
@@ -56,6 +56,18 @@
                 <a href="./inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
                     <i data-lucide="package" class="w-5 h-5"></i>
                     Inventario
+                </a>
+                <a href="./caja.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                    Caja
+                </a>
+                <a href="./compras.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="truck" class="w-5 h-5"></i>
+                    Compras
+                </a>
+                <a href="./gastos.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="banknote-arrow-down" class="w-5 h-5"></i>
+                    Gastos
                 </a>
 
                 <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
@@ -104,10 +116,12 @@
             </div>
             
             <div class="flex items-center gap-4">
-                <button class="p-2 text-slate-400 hover:text-slate-600 relative">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
-                </button>
+                <div class="relative">
+                    <button type="button" data-campana aria-label="Avisos" class="p-2 text-slate-400 hover:text-slate-600 relative">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span data-punto class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+                </div>
             </div>
         </header>
 
@@ -159,7 +173,7 @@
 
             <!-- Ganancia: solo para el administrador -->
             <div id="bloqueGanancia" class="hidden mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="wallet" class="w-5 h-5"></i></div>
@@ -173,6 +187,20 @@
                         </div>
                         <p class="text-sm text-slate-500 font-medium">Margen sobre Ventas</p>
                         <h2 id="kpiMargen" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 bg-rose-50 text-rose-600 rounded-lg"><i data-lucide="banknote-arrow-down" class="w-5 h-5"></i></div>
+                        </div>
+                        <p class="text-sm text-slate-500 font-medium">Gastos del Periodo</p>
+                        <h2 id="kpiGastos" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="piggy-bank" class="w-5 h-5"></i></div>
+                        </div>
+                        <p class="text-sm text-slate-500 font-medium">Ganancia Final (bruta − gastos)</p>
+                        <h2 id="kpiNeta" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
                     </div>
                 </div>
                 <p id="avisoCosto" class="hidden mt-3 px-4 py-3 rounded-xl border text-sm bg-amber-50 border-amber-200 text-amber-800"></p>

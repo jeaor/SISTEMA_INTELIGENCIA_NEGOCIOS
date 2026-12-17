@@ -7,13 +7,13 @@
     <title>Configuración - Business BI</title>
     
     <!-- Tailwind CSS -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="../librerias/tailwind.js"></script>
     
     <!-- Tus estilos personalizados -->
     <link rel="stylesheet" href="../estilos/style.css">
     
     <!-- Iconos (Lucide) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="../librerias/lucide.js"></script>
 
     <!-- Sesión, llamadas a la API y utilidades compartidas -->
     <script src="../scripts/api.js"></script>
@@ -53,6 +53,18 @@
                 <a href="./inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
                     <i data-lucide="package" class="w-5 h-5"></i>
                     Inventario
+                </a>
+                <a href="./caja.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                    Caja
+                </a>
+                <a href="./compras.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="truck" class="w-5 h-5"></i>
+                    Compras
+                </a>
+                <a href="./gastos.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="banknote-arrow-down" class="w-5 h-5"></i>
+                    Gastos
                 </a>
 
                 <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
@@ -101,12 +113,6 @@
                 <p class="text-xs text-slate-500">Administra tu cuenta y revisa la información de contacto.</p>
             </div>
             
-            <!-- <div class="flex items-center gap-4">
-                <button class="p-2 text-slate-400 hover:text-slate-600 relative">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
-                </button>
-            </div> -->
         </header>
 
         <!-- Área de Scroll -->
@@ -198,17 +204,66 @@
                         
                         <div class="flex items-center gap-2 text-sm text-slate-500 mt-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
                             <i data-lucide="phone" class="w-4 h-4 text-slate-400"></i>
-                            <span>+51 999 999 999</span>
+                            <span id="telefonoSoporte">+51 999 999 999</span>
                         </div>
                     </div>
 
-                    <!-- Botón de Contactar (Sin funcionalidad por ahora) -->
+                    <!-- Botón de Contactar: abre WhatsApp -->
                     <div class="mt-6 pt-6 border-t border-slate-100">
                         <button onclick="contactar()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-indigo-200 rounded-lg text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
                             <i data-lucide="message-circle" class="w-4 h-4"></i>
                             Contactar al Soporte
                         </button>
                     </div>
+                </div>
+
+                <!-- Datos del negocio: salen en el ticket -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm transition-all duration-300 hover:shadow-lg lg:col-span-2">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="p-2 bg-amber-50 text-amber-600 rounded-lg">
+                            <i data-lucide="store" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Datos del Negocio</h3>
+                            <p class="text-xs text-slate-500">Aparecen en el ticket de cada venta.</p>
+                        </div>
+                    </div>
+                    <form id="formNegocio" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="neg_nombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre del negocio</label>
+                            <input id="neg_nombre" name="nombre" required maxlength="150"
+                                class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500">
+                        </div>
+                        <div>
+                            <label for="neg_ruc" class="block text-sm font-medium text-slate-700 mb-1">RUC (opcional)</label>
+                            <input id="neg_ruc" name="ruc" inputmode="numeric" pattern="[0-9]{11}" title="El RUC tiene 11 números" maxlength="11"
+                                class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500">
+                        </div>
+                        <div>
+                            <label for="neg_direccion" class="block text-sm font-medium text-slate-700 mb-1">Dirección (opcional)</label>
+                            <input id="neg_direccion" name="direccion" maxlength="200"
+                                class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500">
+                        </div>
+                        <div>
+                            <label for="neg_telefono" class="block text-sm font-medium text-slate-700 mb-1">Teléfono (opcional)</label>
+                            <input id="neg_telefono" name="telefono" type="tel" maxlength="20"
+                                class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500">
+                        </div>
+                        <div>
+                            <label for="neg_mensaje_ticket" class="block text-sm font-medium text-slate-700 mb-1">Mensaje al final del ticket (opcional)</label>
+                            <input id="neg_mensaje_ticket" name="mensaje_ticket" maxlength="200"
+                                class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500">
+                        </div>
+                        <div>
+                            <label for="neg_descuento_vendedor" class="block text-sm font-medium text-slate-700 mb-1">Descuento máximo de los vendedores (%)</label>
+                            <input id="neg_descuento_vendedor" name="descuento_vendedor" type="number" required min="0" max="100" step="0.01"
+                                class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500">
+                        </div>
+                        <div class="md:col-span-2 flex items-center justify-end gap-4">
+                            <p id="negocioAviso" class="text-sm text-slate-500" aria-live="polite"></p>
+                            <button type="submit" class="py-2.5 px-4 rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-all">Guardar datos</button>
+                        </div>
+                    </form>
                 </div>
 
                 <!-- TARJETA 3: Código QR de Yape / Plin (lo completa config.js según el rol) -->

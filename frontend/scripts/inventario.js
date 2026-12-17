@@ -191,7 +191,7 @@ stockCantidad.addEventListener('input', mostrarStockPrevio);
 const modalHistorial = BI.crearModal('modalHistorial');
 const cerrarModalHistorial = () => modalHistorial.cerrar();
 const TIPOS_MOVIMIENTO = {
-    inicial: 'Stock inicial', venta: 'Venta', anulacion: 'Anulación',
+    inicial: 'Stock inicial', venta: 'Venta', anulacion: 'Anulación', devolucion: 'Devolución', compra: 'Compra',
     entrada: 'Entrada', salida: 'Salida', conteo: 'Conteo',
 };
 

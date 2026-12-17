@@ -70,6 +70,7 @@ async function cargarClientes() {
             <td class="px-6 py-4">
                 <p class="font-medium text-slate-800">${BI.moneda(c.total_gastado)}</p>
                 <p class="text-xs text-slate-400">${c.compras} ${c.compras === 1 ? 'compra' : 'compras'}</p>
+                ${c.deuda ? `<p class="text-xs font-medium text-amber-700">Debe ${BI.moneda(c.deuda)}</p>` : ''}
             </td>
             <td class="px-6 py-4 text-right whitespace-nowrap">
                 <button onclick="editarCliente('${c.id}')" title="Editar cliente" aria-label="Editar cliente"
@@ -120,6 +121,7 @@ async function exportarClientes() {
         { titulo: 'Compras', valor: (c) => c.compras },
         { titulo: 'Última compra', valor: (c) => (c.ultima_compra ? BI.fecha(c.ultima_compra) : '') },
         { titulo: 'Total gastado (S/)', valor: (c) => c.total_gastado.toFixed(2) },
+        { titulo: 'Debe (S/)', valor: (c) => c.deuda.toFixed(2) },
     ], filas);
 }
 

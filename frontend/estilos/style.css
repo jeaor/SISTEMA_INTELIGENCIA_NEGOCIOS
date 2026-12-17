@@ -1,4 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Todo se sirve desde el propio sistema (carpeta librerias) para que funcione sin internet. */
+@font-face {
+    font-family: 'Inter';
+    src: url('../librerias/inter.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
 
 body{
     font-family: 'Inter', sans-serif;
@@ -20,6 +26,13 @@ body{
 .card-hover:hover {
     transform: translateY(-4px);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+}
+
+/* En pantallas bajas se desplaza la lista del menú y el perfil queda a la vista. */
+aside > div:first-child {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
 }
 
 /* Menú lateral en celulares. 48rem es el punto "md" de Tailwind, a partir del

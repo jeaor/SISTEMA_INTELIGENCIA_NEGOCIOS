@@ -210,6 +210,7 @@
         tarjeta: 'Tarjeta',
         transferencia: 'Transferencia',
         yape_plin: 'Yape / Plin',
+        credito: 'Crédito',
     };
     const metodoPago = (clave) => METODOS_PAGO[clave] || clave || '—';
 
@@ -355,6 +356,76 @@
         };
     }
 
+    // Ventana con un formulario corto. Cada campo: { nombre, etiqueta, tipo, valor,
+    // opciones: [[valor, texto]], requerido, ayuda, atributos }. "enviar" recibe los
+    // datos; si falla, el mensaje se muestra dentro y no se pierde lo escrito.
+    function formulario({ titulo, texto = '', campos, boton = 'Guardar', peligro = false, enviar, despues }) {
+        const clase = 'block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white';
+        const control = (c) => {
+            const comunes = `id="campo_${c.nombre}" name="${c.nombre}" ${c.requerido ? 'required' : ''} ${c.atributos || ''}`;
+            if (c.opciones) {
+                return `<select ${comunes} class="${clase}">${c.opciones.map(([valor, etiqueta]) =>
+                    `<option value="${escapar(valor)}" ${valor === c.valor ? 'selected' : ''}>${escapar(etiqueta)}</option>`).join('')}</select>`;
+            }
+            return `<input type="${c.tipo || 'text'}" ${comunes} value="${escapar(c.valor)}" class="${clase}">`;
+        };
+        const ventana = document.createElement('div');
+        ventana.className = 'fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[55] flex items-center justify-center p-4';
+        ventana.innerHTML = `
+            <form role="dialog" aria-modal="true" aria-labelledby="tituloFormulario" class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100"><h3 id="tituloFormulario" class="font-bold text-slate-800">${escapar(titulo)}</h3></div>
+                <div class="p-6 space-y-4 max-h-[65vh] overflow-y-auto">
+                    ${texto ? `<p class="text-sm text-slate-600">${escapar(texto)}</p>` : ''}
+                    ${campos.map((c) => (c.tipo === 'checkbox'
+                        ? `<label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="${c.nombre}" class="w-4 h-4">${escapar(c.etiqueta)}</label>`
+                        : `<div><label for="campo_${c.nombre}" class="block text-sm font-medium text-slate-700 mb-1">${escapar(c.etiqueta)}</label>
+                            ${control(c)}${c.ayuda ? `<p class="text-xs text-slate-500 mt-1">${escapar(c.ayuda)}</p>` : ''}</div>`)).join('')}
+                    <p role="alert" class="hidden px-3 py-2 rounded-lg text-sm bg-rose-50 text-rose-700 whitespace-pre-line"></p>
+                </div>
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                    <button type="button" data-cancelar class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white rounded-lg transition shadow-sm ${peligro ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'}">${escapar(boton)}</button>
+                </div>
+            </form>`;
+        const form = ventana.querySelector('form');
+        const aviso = ventana.querySelector('[role="alert"]');
+        const alPulsarTecla = (e) => { if (e.key === 'Escape') cerrar(); };
+        const cerrar = () => {
+            document.removeEventListener('keydown', alPulsarTecla);
+            ventana.remove();
+        };
+        form.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            const datos = Object.fromEntries(campos.map((c) => {
+                const campo = form.elements[c.nombre];
+                return [c.nombre, c.tipo === 'checkbox' ? campo.checked : campo.value];
+            }));
+            aviso.classList.add('hidden');
+            let resultado;
+            try {
+                resultado = await conBotonOcupado(form.querySelector('[type="submit"]'), async () => enviar(datos));
+            } catch (error) {
+                aviso.textContent = error.message;
+                aviso.classList.remove('hidden');
+                return;
+            }
+            cerrar();
+            despues?.(resultado);
+        });
+        ventana.querySelector('[data-cancelar]').addEventListener('click', cerrar);
+        document.addEventListener('keydown', alPulsarTecla);
+        document.body.append(ventana);
+        (form.querySelector('input, select') || form.querySelector('[data-cancelar]')).focus();
+    }
+
+    // Enlace para escribir por WhatsApp. Un celular peruano (9 dígitos) lleva el 51
+    // delante; sin teléfono, WhatsApp deja elegir el contacto.
+    function enlaceWhatsapp(telefono, texto) {
+        const digitos = String(telefono || '').replace(/\D/g, '');
+        const numero = digitos.length === 9 ? `51${digitos}` : digitos;
+        return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+    }
+
     // Botón de acción que solo puede usar el administrador. Para otros roles se
     // muestra atenuado y desactivado, con un aviso al pasar el cursor que
     // explica por qué (el servidor también rechaza la acción).
@@ -479,7 +550,40 @@
         });
     }
 
+    // Campana de la cabecera: avisos de stock, deudas y caja. El punto rojo solo
+    // aparece si hay algo que atender.
+    async function prepararCampana() {
+        const boton = document.querySelector('[data-campana]');
+        if (!boton || !obtenerToken()) return;
+        let avisos;
+        try {
+            avisos = await api('/avisos');
+        } catch {
+            return; // La página ya muestra el problema de conexión.
+        }
+        const panel = document.createElement('div');
+        panel.id = 'panelAvisos';
+        panel.className = 'hidden absolute right-0 top-full mt-2 w-72 bg-white rounded-xl border border-slate-200 shadow-xl z-40 overflow-hidden';
+        panel.innerHTML = avisos.map((a) => `
+            <a href="${new URL(a.pagina, RAIZ_FRONTEND).href}" class="block px-4 py-3 hover:bg-slate-50 border-b border-slate-100">
+                <span class="block text-sm font-medium text-slate-800">${escapar(a.titulo)}</span>
+                <span class="block text-xs text-slate-500">${escapar(a.detalle)}</span>
+            </a>`).join('') || '<p class="px-4 py-4 text-sm text-slate-500">Todo en orden. No hay avisos.</p>';
+        boton.after(panel);
+        boton.querySelector('[data-punto]').classList.toggle('hidden', !avisos.length);
+        boton.setAttribute('aria-label', avisos.length ? `Avisos: ${avisos.length}` : 'Sin avisos');
+        const alternar = (abierto) => {
+            panel.classList.toggle('hidden', !abierto);
+            boton.setAttribute('aria-expanded', String(abierto));
+        };
+        alternar(false);
+        boton.addEventListener('click', () => alternar(panel.classList.contains('hidden')));
+        document.addEventListener('click', (e) => { if (!boton.parentElement.contains(e.target)) alternar(false); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') alternar(false); });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        prepararCampana();
         prepararMenuMovil();
         hacerTablasDesplazables();
         // Enlaces del menú reservados al administrador (el servidor también lo exige).
@@ -494,6 +598,6 @@
         api, apiTodo, hoy, filaLimite, guardarSesion, obtenerUsuario, esAdmin, irA,
         moneda, numero, fecha, fechaCorta, metodoPago, escapar, insigniaEstado,
         filaEstado, panelEstado, prepararLienzo, ponerKpi, mensajeCarga,
-        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
+        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, formulario, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
     };
 })();

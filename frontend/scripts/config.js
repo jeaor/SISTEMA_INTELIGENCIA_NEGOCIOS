@@ -1,5 +1,5 @@
 // scripts/config.js
-// Cambio de contraseña, código QR de Yape / Plin y (solo administradores)
+// Cambio de contraseña, datos del negocio, código QR de Yape / Plin y (solo administradores)
 // gestión de usuarios y permisos.
 
 lucide.createIcons();
@@ -35,10 +35,49 @@ document.getElementById('formPassword').addEventListener('submit', async functio
     }
 });
 
-// Botón de contacto (sin destino configurado todavía).
+// Abre WhatsApp con el teléfono que se muestra en la tarjeta de soporte.
 function contactar() {
-    alert('El botón de contacto aún no está configurado.\n\nPronto podrás comunicarte directamente con Jean Piere Ortiz Romero.');
+    const telefono = document.getElementById('telefonoSoporte').textContent;
+    if (telefono.replace(/\D/g, '').endsWith('999999999')) {
+        alert('El teléfono de soporte todavía es de ejemplo. Falta poner el número real.');
+        return;
+    }
+    window.open(BI.enlaceWhatsapp(telefono, 'Hola, necesito ayuda con Business BI.'), '_blank', 'noopener');
 }
+
+// ------------------------------------------------------- Datos del negocio
+// Salen en el ticket. Todos los ven; solo el administrador los cambia.
+
+const formNegocio = document.getElementById('formNegocio');
+
+async function cargarNegocio() {
+    const aviso = document.getElementById('negocioAviso');
+    try {
+        const datos = await BI.api('/negocio');
+        for (const campo of formNegocio.querySelectorAll('input')) {
+            campo.value = datos[campo.name] ?? '';
+            campo.disabled = !BI.esAdmin();
+        }
+        formNegocio.querySelector('button').hidden = !BI.esAdmin();
+        aviso.textContent = BI.esAdmin() ? '' : 'Solo el administrador puede cambiar estos datos.';
+    } catch (error) {
+        aviso.textContent = BI.mensajeCarga(error).titulo;
+    }
+}
+
+formNegocio.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    try {
+        await BI.conBotonOcupado(formNegocio.querySelector('button'), () => BI.api('/negocio', {
+            metodo: 'PATCH', datos: Object.fromEntries(new FormData(formNegocio)),
+        }));
+        alert('Datos del negocio guardados.');
+    } catch (error) {
+        alert(`No se pudieron guardar los datos.\n\n${error.message}`);
+    }
+});
+
+cargarNegocio();
 
 // ------------------------------------------------- Código QR de Yape / Plin
 // Todos lo ven; solo el administrador lo puede cambiar (el servidor también
