@@ -103,7 +103,14 @@ def eliminar_usuario(sesion: Session, administrador: Usuario, usuario_id: uuid.U
             "Si ya no debe administrar, pásala a vendedor."
         )
     sesion.delete(usuario)
-    sesion.commit()
+    try:
+        sesion.commit()
+    except IntegrityError as error:
+        sesion.rollback()
+        raise Conflicto(
+            "No se puede eliminar: esta cuenta tiene cajas, cobros, compras o gastos registrados. "
+            "Si ya no debe administrar, pásala a vendedor."
+        ) from error
 
 
 def cambiar_contrasena(sesion: Session, usuario: Usuario, actual: str, nueva: str) -> str:

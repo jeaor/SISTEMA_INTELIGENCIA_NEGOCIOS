@@ -31,7 +31,7 @@ def crear(datos: ClienteCrear, sesion: SesionBD, _: UsuarioActual):
     cliente = servicio.crear_cliente(sesion, datos)
     return ClienteListado(
         id=cliente.id, nombre=cliente.nombre, email=cliente.email, telefono=cliente.telefono,
-        created_at=cliente.created_at, compras=0, ultima_compra=None, total_gastado=0,
+        created_at=cliente.created_at, compras=0, ultima_compra=None, total_gastado=0, deuda=0,
     )
 
 

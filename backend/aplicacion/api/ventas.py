@@ -3,7 +3,15 @@ import uuid
 from fastapi import APIRouter, Query, status
 
 from aplicacion.api.dependencias import SesionBD, UsuarioActual, UsuarioAdministrador
-from aplicacion.esquemas.ventas import EstadoVenta, ResumenVentas, VentaCrear, VentaPublica
+from aplicacion.esquemas.ventas import (
+    AbonoCrear,
+    DevolucionCrear,
+    EstadoVenta,
+    Reembolso,
+    ResumenVentas,
+    VentaCrear,
+    VentaPublica,
+)
 from aplicacion.repositorios import estadisticas
 from aplicacion.repositorios import ventas as repositorio
 from aplicacion.servicios import ventas as servicio
@@ -41,7 +49,20 @@ def registrar(datos: VentaCrear, sesion: SesionBD, usuario: UsuarioActual):
     return servicio.a_publica(servicio.registrar(sesion, datos, usuario))
 
 
+@enrutador.post("/{venta_id}/pagos", response_model=VentaPublica)
+def abonar(venta_id: uuid.UUID, datos: AbonoCrear, sesion: SesionBD, usuario: UsuarioActual):
+    return servicio.a_publica(servicio.abonar(sesion, venta_id, datos, usuario))
+
+
+@enrutador.post("/{venta_id}/devoluciones", response_model=VentaPublica)
+def devolver(venta_id: uuid.UUID, datos: DevolucionCrear, sesion: SesionBD, administrador: UsuarioAdministrador):
+    """Solo el administrador puede registrar devoluciones."""
+    return servicio.a_publica(servicio.devolver(sesion, venta_id, datos, administrador))
+
+
 @enrutador.post("/{venta_id}/anular", response_model=VentaPublica)
-def anular(venta_id: uuid.UUID, sesion: SesionBD, administrador: UsuarioAdministrador):
+def anular(
+    venta_id: uuid.UUID, sesion: SesionBD, administrador: UsuarioAdministrador, datos: Reembolso | None = None
+):
     """Solo el administrador puede anular ventas."""
-    return servicio.a_publica(servicio.anular(sesion, venta_id, administrador))
+    return servicio.a_publica(servicio.anular(sesion, venta_id, administrador, datos.metodo_pago if datos else None))

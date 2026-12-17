@@ -33,6 +33,8 @@ class Analisis(BaseModel):
     ganancia: Monto | None = None
     margen: float | None = None  # Porcentaje sobre los ingresos con costo conocido.
     ingresos_sin_costo: Monto | None = None  # Ventas que la ganancia no incluye.
+    gastos: Monto | None = None
+    ganancia_neta: Monto | None = None  # Ganancia menos gastos.
     serie: list[PuntoAnalisis]
     top_productos: list[ProductoRanking]
 

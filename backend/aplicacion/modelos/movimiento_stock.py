@@ -18,7 +18,8 @@ class MovimientoStock(ModeloBase):
     __tablename__ = "movimientos_stock"
     __table_args__ = (
         CheckConstraint(
-            "tipo IN ('inicial', 'venta', 'anulacion', 'entrada', 'salida', 'conteo')", name="tipo_valido"
+            "tipo IN ('inicial', 'venta', 'anulacion', 'devolucion', 'compra', 'entrada', 'salida', 'conteo')",
+            name="tipo_valido",
         ),
         CheckConstraint("cantidad <> 0", name="cantidad_no_cero"),
         CheckConstraint("stock_resultante >= 0", name="stock_resultante_no_negativo"),

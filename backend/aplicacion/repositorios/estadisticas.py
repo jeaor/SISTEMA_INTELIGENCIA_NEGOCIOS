@@ -10,6 +10,17 @@ from sqlalchemy.orm import Session
 
 VENTA_VALIDA = "v.estado <> 'anulado'"
 
+# Lo que realmente se vendió de cada línea: sin descuentos ni devoluciones.
+IMPORTE = "(d.subtotal - d.descuento - d.monto_devuelto)"
+UNIDADES = "(d.cantidad - d.cantidad_devuelta)"
+
+# Lo que falta cobrar de cada venta pendiente.
+SALDOS = """
+    SELECT v.id, v.cliente_id, v.fecha,
+           v.total - coalesce((SELECT sum(p.monto) FROM pagos_venta p WHERE p.venta_id = v.id), 0) AS saldo
+    FROM ventas v WHERE v.estado = 'pendiente'
+"""
+
 # periodo -> (unidad de date_trunc, cantidad de puntos de la serie)
 VENTANAS = {"diario": ("day", 30), "semanal": ("week", 12), "mensual": ("month", 12)}
 
@@ -65,7 +76,8 @@ def resumen_ventas(sesion: Session) -> RowMapping:
                                                                     AS ventas_hoy,
             coalesce(sum(v.total), 0)                               AS ventas_mes,
             count(*)                                                AS transacciones_mes,
-            mode() WITHIN GROUP (ORDER BY v.metodo_pago)            AS metodo_mas_usado
+            mode() WITHIN GROUP (ORDER BY v.metodo_pago)            AS metodo_mas_usado,
+            (SELECT coalesce(sum(saldo), 0) FROM ({SALDOS}) s)      AS por_cobrar
         FROM ventas v
         WHERE {VENTA_VALIDA} AND v.fecha >= date_trunc('month', now())
     """)).mappings().one()
@@ -103,7 +115,7 @@ def resumen_periodo(sesion: Session, unidad: str, puntos: int) -> RowMapping:
         )
         SELECT coalesce(sum(total), 0) AS ventas_periodo,
                count(*)                AS transacciones,
-               coalesce((SELECT sum(d.cantidad) FROM detalle_ventas d
+               coalesce((SELECT sum({UNIDADES}) FROM detalle_ventas d
                           WHERE d.venta_id IN (SELECT id FROM ventas_periodo)), 0)
                                        AS unidades_vendidas
         FROM ventas_periodo
@@ -118,9 +130,9 @@ def ganancia_periodo(sesion: Session, unidad: str, puntos: int) -> list[RowMappi
     """
     return list(sesion.execute(text(f"""
         SELECT to_char(date_trunc('{unidad}', v.fecha), 'YYYY-MM-DD')          AS etiqueta,
-               sum(d.subtotal - d.cantidad * d.costo_unitario)                 AS ganancia,
-               coalesce(sum(d.subtotal) FILTER (WHERE d.costo_unitario IS NOT NULL), 0) AS con_costo,
-               coalesce(sum(d.subtotal) FILTER (WHERE d.costo_unitario IS NULL), 0)     AS sin_costo
+               sum({IMPORTE} - {UNIDADES} * d.costo_unitario)                 AS ganancia,
+               coalesce(sum({IMPORTE}) FILTER (WHERE d.costo_unitario IS NOT NULL), 0) AS con_costo,
+               coalesce(sum({IMPORTE}) FILTER (WHERE d.costo_unitario IS NULL), 0)     AS sin_costo
         FROM detalle_ventas d
         JOIN ventas v ON v.id = d.venta_id
         WHERE {VENTA_VALIDA}
@@ -132,8 +144,8 @@ def ganancia_periodo(sesion: Session, unidad: str, puntos: int) -> list[RowMappi
 def ranking_productos(sesion: Session, unidad: str, puntos: int, limite: int = 10) -> list[RowMapping]:
     return list(sesion.execute(text(f"""
         SELECT p.nombre AS producto, c.nombre AS categoria,
-               sum(d.cantidad) AS unidades, sum(d.subtotal) AS ingresos,
-               sum(d.subtotal - d.cantidad * d.costo_unitario) AS ganancia
+               sum({UNIDADES}) AS unidades, sum({IMPORTE}) AS ingresos,
+               sum({IMPORTE} - {UNIDADES} * d.costo_unitario) AS ganancia
         FROM detalle_ventas d
         JOIN ventas v     ON v.id = d.venta_id
         JOIN productos p  ON p.id = d.producto_id
@@ -155,7 +167,8 @@ def listar_clientes(sesion: Session, patron: str | None, limite: int, desplazami
         SELECT c.id, c.nombre, c.email, c.telefono, c.created_at,
                count(v.id)                AS compras,
                max(v.fecha)               AS ultima_compra,
-               coalesce(sum(v.total), 0)  AS total_gastado
+               coalesce(sum(v.total), 0)  AS total_gastado,
+               coalesce((SELECT sum(s.saldo) FROM ({SALDOS}) s WHERE s.cliente_id = c.id), 0) AS deuda
         FROM clientes c
         LEFT JOIN ventas v ON v.cliente_id = c.id AND {VENTA_VALIDA}
         {filtro}
@@ -188,3 +201,17 @@ def resumen_inventario(sesion: Session) -> RowMapping:
                count(*) FILTER (WHERE stock = 0)                        AS agotados
         FROM productos
     """)).mappings().one()
+
+
+def gastos_periodo(sesion: Session, unidad: str, puntos: int):
+    return sesion.scalar(text(f"""
+        SELECT coalesce(sum(monto), 0) FROM gastos
+        WHERE fecha >= date_trunc('{unidad}', now()) - (:puntos - 1) * interval '1 {unidad}'
+    """), {"puntos": puntos})
+
+
+def deudas_antiguas(sesion: Session, dias: int) -> RowMapping:
+    return sesion.execute(text(f"""
+        SELECT count(*) AS ventas, coalesce(sum(saldo), 0) AS saldo FROM ({SALDOS}) s
+        WHERE fecha < now() - :dias * interval '1 day'
+    """), {"dias": dias}).mappings().one()

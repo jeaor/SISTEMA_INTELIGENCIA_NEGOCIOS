@@ -47,6 +47,14 @@ BEGIN;
 -- Tablas creadas después por migraciones de Alembic. Se borran también, junto
 -- con el registro de migraciones, para que "alembic upgrade head" las vuelva a
 -- crear sobre este esquema recién cargado.
+DROP TABLE IF EXISTS gastos CASCADE;
+DROP TABLE IF EXISTS detalle_compras CASCADE;
+DROP TABLE IF EXISTS compras CASCADE;
+DROP TABLE IF EXISTS proveedores CASCADE;
+DROP TABLE IF EXISTS pagos_venta CASCADE;
+DROP TABLE IF EXISTS movimientos_caja CASCADE;
+DROP TABLE IF EXISTS cajas CASCADE;
+DROP TABLE IF EXISTS negocio CASCADE;
 DROP TABLE IF EXISTS movimientos_stock CASCADE;
 DROP TABLE IF EXISTS qr_pagos        CASCADE;
 DROP TABLE IF EXISTS alembic_version CASCADE;

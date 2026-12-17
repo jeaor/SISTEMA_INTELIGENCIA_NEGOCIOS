@@ -604,3 +604,192 @@ def test_las_paginas_recorren_la_lista_completa_sin_repetir(ruta, cabeceras):
         for x in cliente.get(f"{ruta}?limite=1&desplazamiento={n}", headers=cabeceras).json()
     ]
     assert paginas == completa
+
+
+# ------------------------- Caja, crédito, descuentos, devoluciones y compras
+
+@pytest.fixture
+def cliente_credito(cliente_reversible, cabeceras):
+    return cliente_reversible[0].post("/api/clientes", headers=cabeceras, json={"nombre": "Fiado pytest"}).json()
+
+
+def _venta(cliente_tx, cabeceras, *lineas, **datos):
+    return cliente_tx.post("/api/ventas", headers=cabeceras, json={
+        "metodo_pago": "efectivo", **datos,
+        "lineas": [{"producto_id": p["id"], "cantidad": n} for p, n in lineas],
+    })
+
+
+def test_descuento_se_reparte_exacto_y_la_devolucion_lo_respeta(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, b = dos_productos
+    antes = cliente_tx.get("/api/analisis", headers=cabeceras).json()
+    venta = _venta(cliente_tx, cabeceras, (a, 3), (b, 1), descuento="1.00").json()
+    assert (venta["subtotal"], venta["descuento"], venta["total"], venta["pagado"]) == (35, 1, 34, 34)
+
+    linea = next(x for x in venta["lineas"] if x["producto"] == a["sku"])
+    ruta = f"/api/ventas/{venta['id']}/devoluciones"
+    devuelta = cliente_tx.post(ruta, headers=cabeceras, json={"lineas": [{"detalle_id": linea["id"], "cantidad": 1}]})
+    assert devuelta.status_code == 200, devuelta.text
+    devuelta = devuelta.json()
+    # La línea costó 30 - 0.86 de descuento; una de tres unidades son 9.71.
+    assert (devuelta["devuelto"], devuelta["total"], devuelta["pagado"]) == (9.71, 24.29, 24.29)
+    assert _stock(cliente_tx, cabeceras, a) == 8
+    despues = cliente_tx.get("/api/analisis", headers=cabeceras).json()
+    assert despues["ventas_periodo"] - antes["ventas_periodo"] == pytest.approx(24.29)
+    assert despues["ganancia"] - (antes["ganancia"] or 0) == pytest.approx(30 - 0.86 - 9.71 - 12)
+
+    demasiadas = {"lineas": [{"detalle_id": linea["id"], "cantidad": 3}]}
+    assert cliente_tx.post(ruta, headers=cabeceras, json=demasiadas).status_code == 409
+
+    anulada = cliente_tx.post(f"/api/ventas/{venta['id']}/anular", headers=cabeceras).json()
+    assert anulada["estado"] == "anulado" and anulada["pagado"] == 0
+    assert (_stock(cliente_tx, cabeceras, a), _stock(cliente_tx, cabeceras, b)) == (10, 10)
+
+
+def test_descuento_maximo(cabeceras_vendedor, cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, _ = dos_productos
+    cliente_tx.patch("/api/negocio", headers=cabeceras, json={"descuento_vendedor": 10})
+    assert _venta(cliente_tx, cabeceras, (a, 1), descuento="10.01").status_code == 422
+    assert _venta(cliente_tx, cabeceras_vendedor, (a, 1), descuento="1.01").status_code == 403
+    assert _venta(cliente_tx, cabeceras_vendedor, (a, 1), descuento="1.00").status_code == 201
+    assert _venta(cliente_tx, cabeceras, (a, 1), descuento="10.00").json()["total"] == 0
+
+
+def test_credito_exige_cliente_y_se_paga_por_partes(cliente_reversible, cabeceras, dos_productos, cliente_credito):
+    cliente_tx, _ = cliente_reversible
+    a, _ = dos_productos
+    assert _venta(cliente_tx, cabeceras, (a, 3), metodo_pago="credito").status_code == 422
+    venta = _venta(cliente_tx, cabeceras, (a, 3), metodo_pago="credito", cliente_id=cliente_credito["id"]).json()
+    assert (venta["estado"], venta["saldo"]) == ("pendiente", 30)
+
+    def deuda():
+        return cliente_tx.get("/api/clientes?buscar=Fiado pytest", headers=cabeceras).json()[0]["deuda"]
+
+    ruta = f"/api/ventas/{venta['id']}/pagos"
+    assert deuda() == 30
+    assert cliente_tx.post(ruta, headers=cabeceras, json={"metodo_pago": "yape_plin", "monto": 31}).status_code == 422
+    parcial = cliente_tx.post(ruta, headers=cabeceras, json={"metodo_pago": "yape_plin", "monto": 12}).json()
+    assert (parcial["estado"], parcial["saldo"], deuda()) == ("pendiente", 18, 18)
+
+    # Devolver dos unidades (20) cubre los 18 que debía y reembolsa los otros 2.
+    devuelta = cliente_tx.post(f"/api/ventas/{venta['id']}/devoluciones", headers=cabeceras, json={
+        "lineas": [{"detalle_id": venta["lineas"][0]["id"], "cantidad": 2}], "metodo_pago": "yape_plin",
+    }).json()
+    assert (devuelta["estado"], devuelta["total"], devuelta["pagado"], deuda()) == ("completado", 10, 10, 0)
+    assert cliente_tx.post(ruta, headers=cabeceras, json={"metodo_pago": "efectivo", "monto": 1}).status_code == 409
+
+
+def test_caja_cuadra_con_ventas_retiros_gastos_y_anulaciones(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, _ = dos_productos
+    caja = lambda: cliente_tx.get("/api/caja", headers=cabeceras).json()  # noqa: E731
+    if caja():
+        cliente_tx.post("/api/caja/cerrar", headers=cabeceras, json={"monto_contado": 0})
+    assert cliente_tx.post("/api/caja/cerrar", headers=cabeceras, json={"monto_contado": 0}).status_code == 409
+    assert cliente_tx.post("/api/caja/abrir", headers=cabeceras, json={"monto_inicial": "50"}).status_code == 201
+    assert cliente_tx.post("/api/caja/abrir", headers=cabeceras, json={"monto_inicial": "1"}).status_code == 409
+
+    venta = _venta(cliente_tx, cabeceras, (a, 3)).json()
+    _venta(cliente_tx, cabeceras, (a, 1), metodo_pago="tarjeta")
+    assert caja()["esperado"] == 80  # La tarjeta no entra en la caja.
+
+    def mover(tipo, monto):
+        return cliente_tx.post("/api/caja/movimientos", headers=cabeceras,
+                               json={"tipo": tipo, "monto": monto, "motivo": "prueba"})
+
+    assert mover("retiro", 81).status_code == 409
+    assert mover("retiro", 20).json()["esperado"] == 60
+    hoy = caja()["abierta_en"][:10]
+    gasto = cliente_tx.post("/api/gastos", headers=cabeceras, json={
+        "fecha": hoy, "categoria": "Luz", "monto": 15, "desde_caja": True}).json()
+    assert caja()["esperado"] == 45
+    assert cliente_tx.delete(f"/api/gastos/{gasto['id']}", headers=cabeceras).status_code == 204
+    assert caja()["esperado"] == 60
+    cliente_tx.post(f"/api/ventas/{venta['id']}/anular", headers=cabeceras)
+    assert (caja()["reembolsos"], caja()["esperado"]) == (30, 30)
+
+    cerrada = cliente_tx.post("/api/caja/cerrar", headers=cabeceras, json={"monto_contado": 28}).json()
+    assert (cerrada["esperado"], cerrada["diferencia"]) == (30, -2)
+    assert caja() is None
+    assert cliente_tx.get("/api/caja/historial", headers=cabeceras).json()[0]["id"] == cerrada["id"]
+
+
+def test_vendedor_solo_ve_sus_cajas(cliente_reversible, cabeceras, cabeceras_vendedor):
+    cliente_tx, _ = cliente_reversible
+    cliente_tx.post("/api/caja/abrir", headers=cabeceras, json={"monto_inicial": 0})
+    cliente_tx.post("/api/caja/cerrar", headers=cabeceras, json={"monto_contado": 0})
+    assert cliente_tx.get("/api/caja/historial", headers=cabeceras).json()
+    assert cliente_tx.get("/api/caja/historial", headers=cabeceras_vendedor).json() == []
+
+
+def test_compra_suma_stock_y_actualiza_costo(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, b = dos_productos
+    proveedor = cliente_tx.post("/api/proveedores", headers=cabeceras, json={"nombre": "Prov pytest", "ruc": ""}).json()
+    assert proveedor["ruc"] is None
+    assert cliente_tx.post("/api/proveedores", headers=cabeceras, json={"nombre": "Prov pytest"}).status_code == 409
+    assert cliente_tx.post("/api/proveedores", headers=cabeceras, json={"nombre": "X", "ruc": "12"}).status_code == 422
+
+    def comprar(*lineas):
+        return cliente_tx.post("/api/compras", headers=cabeceras, json={
+            "proveedor_id": proveedor["id"], "comprobante": "F001-1",
+            "lineas": [{"producto_id": p["id"], "cantidad": n, "costo_unitario": c} for p, n, c in lineas]})
+
+    assert comprar((a, 1, "1"), (a, 2, "1")).status_code == 422
+    compra = comprar((a, 5, "7.50"), (b, 2, "3"))
+    assert compra.status_code == 201 and compra.json()["total"] == 43.5
+    producto = cliente_tx.get(f"/api/productos?buscar={b['sku']}", headers=cabeceras).json()[0]
+    assert (producto["stock"], producto["costo"]) == (12, 3)
+    assert cliente_tx.delete(f"/api/productos/{b['id']}", headers=cabeceras).status_code == 409
+    assert cliente_tx.delete(f"/api/proveedores/{proveedor['id']}", headers=cabeceras).status_code == 409
+
+    ruta = f"/api/compras/{compra.json()['id']}"
+    _vender(cliente_tx, cabeceras, (b, 11))
+    assert cliente_tx.delete(ruta, headers=cabeceras).status_code == 409
+    assert _stock(cliente_tx, cabeceras, a) == 15  # No se retiró nada a medias.
+    cliente_tx.post(f"/api/productos/{b['id']}/movimientos", headers=cabeceras,
+                    json={"tipo": "entrada", "cantidad": 5, "motivo": "prueba"})
+    assert cliente_tx.delete(ruta, headers=cabeceras).status_code == 204
+    assert (_stock(cliente_tx, cabeceras, a), _stock(cliente_tx, cabeceras, b)) == (10, 4)
+
+
+def test_gastos_se_restan_de_la_ganancia(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    _vender(cliente_tx, cabeceras, (dos_productos[0], 1))
+    antes = cliente_tx.get("/api/analisis", headers=cabeceras).json()
+    hoy = antes["serie"][-1]["etiqueta"]
+    gasto = {"fecha": hoy, "categoria": "Alquiler", "monto": "25.50"}
+    assert cliente_tx.post("/api/gastos", headers=cabeceras, json=gasto).status_code == 201
+    assert cliente_tx.post("/api/gastos", headers=cabeceras, json={**gasto, "fecha": "2999-01-01"}).status_code == 422
+    despues = cliente_tx.get("/api/analisis", headers=cabeceras).json()
+    assert despues["ganancia"] == antes["ganancia"]
+    assert antes["ganancia_neta"] - despues["ganancia_neta"] == pytest.approx(25.5)
+
+
+@pytest.mark.parametrize(("metodo", "ruta"), [
+    ("GET", "/api/proveedores"), ("GET", "/api/compras"), ("GET", "/api/gastos"), ("PATCH", "/api/negocio"),
+    ("POST", "/api/ventas/00000000-0000-0000-0000-000000000000/devoluciones"),
+])
+def test_vendedor_no_entra_a_compras_gastos_ni_devoluciones(metodo, ruta, cabeceras_vendedor):
+    datos = {"lineas": [{"detalle_id": "00000000-0000-0000-0000-000000000000", "cantidad": 1}]} if "dev" in ruta else {}
+    assert cliente.request(metodo, ruta, headers=cabeceras_vendedor, json=datos).status_code == 403
+
+
+def test_datos_del_negocio_y_avisos(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, conexion = cliente_reversible
+    datos = cliente_tx.patch("/api/negocio", headers=cabeceras, json={"meta_mensual": 5000, "telefono": " "}).json()
+    assert datos["meta_mensual"] == 5000 and datos["telefono"] is None and datos["nombre"]
+    assert cliente_tx.patch("/api/negocio", headers=cabeceras, json={"nombre": " "}).status_code == 422
+    _vender(cliente_tx, cabeceras, (dos_productos[0], 10))
+    avisos = cliente_tx.get("/api/avisos", headers=cabeceras).json()
+    assert "agotado" in {a["tipo"] for a in avisos}
+
+
+@pytest.mark.parametrize("tabla", ["pagos_venta", "movimientos_caja"])
+def test_la_api_no_puede_alterar_los_cobros(tabla):
+    with motor_base_datos.connect() as conexion:
+        permisos = conexion.execute(text(
+            f"SELECT has_table_privilege('{tabla}', 'UPDATE'), has_table_privilege('{tabla}', 'DELETE')")).one()
+    assert tuple(permisos) == (False, False)

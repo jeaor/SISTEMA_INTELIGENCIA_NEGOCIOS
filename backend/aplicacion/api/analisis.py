@@ -47,7 +47,10 @@ def analisis(sesion: SesionBD, usuario: UsuarioActual, periodo: Periodo = "diari
         con_costo = sum((f["con_costo"] for f in filas.values()), Decimal(0))
         conocidas = [f["ganancia"] for f in filas.values() if f["ganancia"] is not None]
         ganancia = sum(conocidas, Decimal(0)) if conocidas else None
+        gastos = estadisticas.gastos_periodo(sesion, unidad, puntos)
         ganancias = {
+            "gastos": gastos,
+            "ganancia_neta": ganancia - gastos if ganancia is not None else None,
             "ganancia": ganancia,
             "margen": round(float(ganancia / con_costo * 100), 1) if con_costo else None,
             "ingresos_sin_costo": sum((f["sin_costo"] for f in filas.values()), Decimal(0)),

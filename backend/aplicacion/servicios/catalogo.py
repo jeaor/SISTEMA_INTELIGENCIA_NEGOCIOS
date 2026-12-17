@@ -129,5 +129,7 @@ def eliminar_producto(sesion: Session, producto_id: uuid.UUID) -> None:
         raise NoEncontrado("El producto no existe.")
     if repositorio.producto_tiene_ventas(sesion, producto_id):
         raise Conflicto("No se puede eliminar: el producto ya figura en ventas registradas.")
+    if repositorio.producto_tiene_compras(sesion, producto_id):
+        raise Conflicto("No se puede eliminar: el producto ya figura en compras registradas.")
     sesion.delete(producto)
     sesion.commit()

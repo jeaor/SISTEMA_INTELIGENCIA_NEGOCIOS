@@ -5,6 +5,9 @@ import uuid
 from sqlalchemy.orm import Session
 
 from aplicacion.modelos import MovimientoStock, Producto, Usuario
+from aplicacion.servicios.errores import ErrorNegocio
+
+STOCK_MAXIMO = 2_000_000_000  # Cabe en INTEGER.
 
 
 def mover(
@@ -23,6 +26,8 @@ def mover(
     commit: el cambio y su registro se guardan juntos o no se guarda ninguno.
     """
     producto.stock += cantidad
+    if producto.stock > STOCK_MAXIMO:
+        raise ErrorNegocio(f"El stock de «{producto.nombre}» supera el máximo permitido.", 422)
     sesion.add(MovimientoStock(
         producto_id=producto.id,
         usuario_id=usuario.id,

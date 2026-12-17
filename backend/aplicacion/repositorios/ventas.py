@@ -13,7 +13,7 @@ def listar(
     consulta = (
         select(Venta)
         .outerjoin(Venta.cliente)
-        .options(selectinload(Venta.detalles))
+        .options(selectinload(Venta.detalles), selectinload(Venta.pagos))
         .order_by(Venta.fecha.desc(), Venta.id.desc())
         .limit(limite)
         .offset(desplazamiento)
@@ -31,12 +31,12 @@ def obtener_bloqueada(sesion: Session, venta_id: uuid.UUID) -> Venta | None:
     consulta = (
         select(Venta)
         .where(Venta.id == venta_id)
-        .options(selectinload(Venta.detalles))
+        .options(selectinload(Venta.detalles), selectinload(Venta.pagos))
         .with_for_update(of=Venta)
     )
     return sesion.scalars(consulta).unique().one_or_none()
 
 
 def obtener(sesion: Session, venta_id: uuid.UUID) -> Venta:
-    consulta = select(Venta).where(Venta.id == venta_id).options(selectinload(Venta.detalles))
+    consulta = select(Venta).where(Venta.id == venta_id).options(selectinload(Venta.detalles), selectinload(Venta.pagos))
     return sesion.scalars(consulta).unique().one()

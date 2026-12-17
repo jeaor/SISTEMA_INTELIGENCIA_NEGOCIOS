@@ -50,9 +50,15 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO bi_aplicacion;
 
--- El historial de stock es de solo inserción: la API no puede alterarlo.
-SELECT 'REVOKE UPDATE, DELETE ON movimientos_stock FROM bi_aplicacion'
-WHERE to_regclass('public.movimientos_stock') IS NOT NULL
+-- Historial de stock, cobros y movimientos de caja son de solo inserción: la
+-- API no puede alterarlos.
+SELECT format('REVOKE UPDATE, DELETE ON %I FROM bi_aplicacion', tabla)
+FROM unnest(ARRAY['movimientos_stock', 'pagos_venta', 'movimientos_caja']) AS tabla
+WHERE to_regclass('public.' || tabla) IS NOT NULL
+\gexec
+SELECT format('REVOKE DELETE ON %I FROM bi_aplicacion', tabla)
+FROM unnest(ARRAY['cajas', 'negocio']) AS tabla
+WHERE to_regclass('public.' || tabla) IS NOT NULL
 \gexec
 
 -- La tabla interna de Alembic: solo lectura, para incluirla en las copias de seguridad.

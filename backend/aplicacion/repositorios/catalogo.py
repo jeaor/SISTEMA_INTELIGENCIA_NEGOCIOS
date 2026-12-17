@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from aplicacion.modelos import Categoria, Cliente, DetalleVenta, MovimientoStock, Producto, Venta
+from aplicacion.modelos import Categoria, Cliente, DetalleCompra, DetalleVenta, MovimientoStock, Producto, Venta
 
 
 def listar_categorias(sesion: Session) -> Sequence[Categoria]:
@@ -61,6 +61,10 @@ def listar_movimientos(sesion: Session, producto_id: uuid.UUID, limite: int) -> 
 
 def producto_tiene_ventas(sesion: Session, producto_id: uuid.UUID) -> bool:
     return bool(sesion.scalar(select(exists().where(DetalleVenta.producto_id == producto_id))))
+
+
+def producto_tiene_compras(sesion: Session, producto_id: uuid.UUID) -> bool:
+    return bool(sesion.scalar(select(exists().where(DetalleCompra.producto_id == producto_id))))
 
 
 def cliente_tiene_ventas(sesion: Session, cliente_id: uuid.UUID) -> bool:

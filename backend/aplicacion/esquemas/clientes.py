@@ -39,6 +39,7 @@ class ClienteListado(BaseModel):
     compras: int
     ultima_compra: datetime | None
     total_gastado: Monto
+    deuda: Monto
 
 
 class ResumenClientes(BaseModel):

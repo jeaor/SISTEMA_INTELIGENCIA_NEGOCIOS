@@ -1,7 +1,19 @@
 from fastapi import APIRouter
 from sqlalchemy import text
 
-from aplicacion.api import analisis, autenticacion, clientes, pagos, productos, respaldo, usuarios, ventas
+from aplicacion.api import (
+    analisis,
+    autenticacion,
+    caja,
+    clientes,
+    compras,
+    negocio,
+    pagos,
+    productos,
+    respaldo,
+    usuarios,
+    ventas,
+)
 from aplicacion.api.dependencias import SesionBD
 
 enrutador_api = APIRouter(prefix="/api")
@@ -14,5 +26,7 @@ def salud(sesion: SesionBD):
     return {"api": "ok", "base_datos": "ok"}
 
 
-for modulo in (autenticacion, clientes, productos, ventas, analisis, pagos, usuarios, respaldo):
+for modulo in (
+    autenticacion, clientes, productos, ventas, caja, compras, analisis, negocio, pagos, usuarios, respaldo,
+):
     enrutador_api.include_router(modulo.enrutador)
