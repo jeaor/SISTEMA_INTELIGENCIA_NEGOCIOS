@@ -356,6 +356,19 @@
         };
     }
 
+    // Modales de varios pasos: muestra solo los bloques con ese data-paso.
+    function mostrarPaso(idModal, paso, titulo) {
+        const modal = document.getElementById(idModal);
+        modal.querySelectorAll('[data-paso]').forEach((el) => { el.hidden = el.dataset.paso !== String(paso); });
+        modal.querySelector('[data-titulo]').textContent = titulo;
+        modal.querySelector('[data-numero-paso]').textContent = `Paso ${paso} de 2`;
+    }
+
+    // En el celular no se enfoca el buscador: abriría el teclado y taparía la lista.
+    function enfocarConTeclado(campo) {
+        if (matchMedia('(pointer: fine)').matches) campo.focus();
+    }
+
     // Ventana con un formulario corto. Cada campo: { nombre, etiqueta, tipo, valor,
     // opciones: [[valor, texto]], requerido, ayuda, atributos }. "enviar" recibe los
     // datos; si falla, el mensaje se muestra dentro y no se pierde lo escrito.
@@ -598,6 +611,6 @@
         api, apiTodo, hoy, filaLimite, guardarSesion, obtenerUsuario, esAdmin, irA,
         moneda, numero, fecha, fechaCorta, metodoPago, escapar, insigniaEstado,
         filaEstado, panelEstado, prepararLienzo, ponerKpi, mensajeCarga,
-        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, formulario, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
+        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, mostrarPaso, enfocarConTeclado, formulario, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
     };
 })();

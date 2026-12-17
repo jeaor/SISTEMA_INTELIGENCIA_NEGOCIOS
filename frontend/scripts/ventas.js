@@ -157,13 +157,7 @@ let carrito = []; // [{ producto, cantidad }]
 let productosCargados = false;
 
 // La venta se registra en dos pasos: 1. productos, 2. pago.
-function mostrarPaso(paso) {
-    document.querySelectorAll('#modalVenta [data-paso]').forEach((el) => {
-        el.hidden = el.dataset.paso !== String(paso);
-    });
-    document.getElementById('tituloVenta').textContent = paso === 1 ? 'Elige los productos' : 'Cliente y pago';
-    document.getElementById('pasoVenta').textContent = `Paso ${paso} de 2`;
-}
+const mostrarPaso = (paso) => BI.mostrarPaso('modalVenta', paso, paso === 1 ? 'Elige los productos' : 'Cliente y pago');
 
 function continuarAlPago() {
     if (!carritoValido()) return;
@@ -174,11 +168,6 @@ function continuarAlPago() {
         </li>`).join('');
     mostrarPaso(2);
     selectCliente.focus();
-}
-
-// En el celular no se enfoca el buscador: abriría el teclado y taparía la lista.
-function enfocarBuscador() {
-    if (matchMedia('(pointer: fine)').matches) inputProducto.focus();
 }
 
 async function abrirModalVenta() {
@@ -204,7 +193,7 @@ async function abrirModalVenta() {
         productosCargados = true;
         textoStock.textContent = '';
         buscarProductos();
-        enfocarBuscador();
+        BI.enfocarConTeclado(inputProducto);
     } catch (error) {
         textoStock.textContent = BI.mensajeCarga(error).titulo;
     }
@@ -356,7 +345,7 @@ function agregarProducto(producto) {
         inputProducto.value = '';
         buscarProductos();
     }
-    enfocarBuscador();
+    BI.enfocarConTeclado(inputProducto);
 }
 
 // Se calcula en céntimos para no arrastrar errores de decimales.
