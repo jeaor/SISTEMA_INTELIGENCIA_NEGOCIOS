@@ -1,0 +1,212 @@
+<!-- frontend/paginas/reportes.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - Business BI</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- Tus estilos personalizados -->
+    <link rel="stylesheet" href="../estilos/style.css">
+    
+    <!-- Iconos (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Sesión, llamadas a la API y utilidades compartidas -->
+    <script src="../scripts/api.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR (Menú Lateral) -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between h-full hidden md:flex">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 flex items-center px-6 text-white font-bold text-xl gap-3 border-b border-slate-800">
+                <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
+                    <i data-lucide="pie-chart" class="w-5 h-5 text-white"></i>
+                </div>
+                Business BI
+            </div>
+
+            <!-- Navegación -->
+            <nav class="p-4 space-y-1 mt-4">
+                <p class="px-3 text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">Principal</p>
+                <a href="../index.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    Dashboard
+                </a>
+                <a href="./analisis.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    Análisis
+                </a>
+                <a href="./clientes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    Clientes
+                </a>
+                <a href="./ventas.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                    Ventas
+                </a>
+                <a href="./inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                    Inventario
+                </a>
+
+                <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
+                <!-- Reportes: Activo -->
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 bg-indigo-600 text-white rounded-lg transition-colors">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    Reportes
+                </a>
+                <a href="./config.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    Configuración
+                </a>
+                <a href="./respaldo.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    Copia de seguridad
+                </a>
+            </nav>
+        </div>
+
+        <!-- Perfil de Usuario y Logout -->
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold">
+                        <span id="perfilIniciales">AD</span>
+                    </div>
+                    <div>
+                        <p id="perfilNombre" class="text-sm font-medium text-white">Admin</p>
+                        <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Header Superior -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">Centro de Reportes</h1>
+                <p class="text-xs text-slate-500">Descarga la información de tu negocio en Excel (CSV) o PDF.</p>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button class="p-2 text-slate-400 hover:text-slate-600 relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Área de Scroll -->
+        <div class="flex-1 overflow-y-auto p-8 no-scrollbar">
+            
+            <!-- Estado de la conexión con la BD (lo completa reportes.js) -->
+            <div id="estadoConexion" class="mb-6 hidden"></div>
+
+            <!-- Lista de Reportes -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Tarjeta 1: Ventas (EFECTO HOVER APLICADO) -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                            <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Reporte de Ventas</h3>
+                            <p class="text-sm text-slate-500 mt-1">Historial completo de transacciones, ingresos y métodos de pago.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
+                        <button onclick="generarReporte('Ventas', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+                        </button>
+                        <button onclick="generarReporte('Ventas', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 2: Clientes (EFECTO HOVER APLICADO) -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Reporte de Clientes</h3>
+                            <p class="text-sm text-slate-500 mt-1">Base de datos de clientes, contacto y total gastado por cliente.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
+                        <button onclick="generarReporte('Clientes', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+                        </button>
+                        <button onclick="generarReporte('Clientes', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 3: Productos / Inventario (EFECTO HOVER APLICADO) -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="p-3 bg-purple-50 text-purple-600 rounded-xl">
+                            <i data-lucide="package" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Reporte de Inventario</h3>
+                            <p class="text-sm text-slate-500 mt-1">Lista de productos, stock actual, precios y valor total del inventario.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
+                        <button onclick="generarReporte('Inventario', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+                        </button>
+                        <button onclick="generarReporte('Inventario', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 4: Análisis Financiero (EFECTO HOVER APLICADO) -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="p-3 bg-orange-50 text-orange-600 rounded-xl">
+                            <i data-lucide="trending-up" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Análisis Financiero</h3>
+                            <p class="text-sm text-slate-500 mt-1">Ingresos de los últimos 12 meses, transacciones, ticket promedio y producto top.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
+                        <button onclick="generarReporte('Análisis Financiero', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
+                        </button>
+                        <button onclick="generarReporte('Análisis Financiero', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> PDF
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Lógica de la página -->
+    <script src="../scripts/reportes.js"></script>
+</body>
+</html>

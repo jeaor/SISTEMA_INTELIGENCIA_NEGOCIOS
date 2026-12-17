@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inteligencia de Negocios</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- Tus estilos personalizados -->
+    <link rel="stylesheet" href="./estilos/style.css">
+    <!-- Iconos (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+    <!-- Sesión, llamadas a la API y utilidades compartidas -->
+    <script src="./scripts/api.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR (Menú Lateral) -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between h-full hidden md:flex">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 flex items-center px-6 text-white font-bold text-xl gap-3 border-b border-slate-800">
+                <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
+                    <i data-lucide="pie-chart" class="w-5 h-5 text-white"></i>
+                </div>
+                Business BI
+            </div>
+
+            <!-- Navegación -->
+            <nav class="p-4 space-y-1 mt-4">
+                <p class="px-3 text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">Principal</p>
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 bg-indigo-600 text-white rounded-lg transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    Dashboard
+                </a>
+                <a href="./paginas/analisis.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    Análisis
+                </a>
+                <a href="./paginas/clientes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    Clientes
+                </a>
+                <a href="./paginas/ventas.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                    Ventas
+                </a>
+                <a href="./paginas/inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                    Inventario
+                </a>
+
+                <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
+                <a href="./paginas/reportes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    Reportes
+                </a>
+                <a href="./paginas/config.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    Configuración
+                </a>
+                <a href="./paginas/respaldo.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    Copia de seguridad
+                </a>
+            </nav>
+        </div>
+
+        <!-- PUNTO B: Perfil de Usuario y Logout -->
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold">
+                        <span id="perfilIniciales">AD</span>
+                    </div>
+                    <div>
+                        <p id="perfilNombre" class="text-sm font-medium text-white">Admin</p>
+                        <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
+                    </div>
+                </div>
+                <!-- Botón de Cerrar Sesión -->
+                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Header Superior -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">Resumen del Negocio</h1>
+                <p class="text-xs text-slate-500">Monitorea tus ingresos, clientes y crecimiento.</p>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button class="flex items-center gap-2 px-3 py-1.5 border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span id="etiquetaPeriodo">Año en curso</span>
+                </button>
+                <button class="p-2 text-slate-400 hover:text-slate-600 relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Área de Scroll del Dashboard -->
+        <div class="flex-1 overflow-y-auto p-8 no-scrollbar">
+            
+            <!-- Tarjetas de Métricas (KPIs) - Datos vacíos -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <!-- Tarjeta 1 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="dollar-sign" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Ingresos del Año</p>
+                    <h2 id="kpiIngresos" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+                <!-- Tarjeta 2 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="shopping-bag" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Pedidos del Año</p>
+                    <h2 id="kpiPedidos" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+                <!-- Tarjeta 3 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i data-lucide="users" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Clientes Nuevos del Mes</p>
+                    <h2 id="kpiClientesNuevos" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+                <!-- Tarjeta 4 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-orange-50 text-orange-600 rounded-lg"><i data-lucide="receipt" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Ticket Promedio</p>
+                    <h2 id="kpiTicket" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+            </div>
+
+            <!-- Fila de Gráficos -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Gráfico de Líneas -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="font-bold text-slate-800">Tendencia de Ingresos</h3>
+                        <div class="flex gap-2 text-xs">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-600"></span> <span id="leyendaActual">Año actual</span></span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span> <span id="leyendaAnterior">Año anterior</span></span>
+                        </div>
+                    </div>
+                    <div id="graficoTendencia" class="h-64 relative rounded-xl"></div>
+                </div>
+
+                <!-- Gráfico de Dona: ingresos por método de pago -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-6">Métodos de Pago <span class="text-xs font-normal text-slate-400">(año en curso)</span></h3>
+                    <div id="graficoMetodos" class="h-44 relative rounded-xl"></div>
+                    <ul id="leyendaMetodos" class="mt-4 space-y-2 text-sm"></ul>
+                </div>
+            </div>
+
+            <!-- Fila Inferior: Tabla y Meta -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Tabla de Pedidos Recientes (Corregido) -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm lg:col-span-2 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-800">Pedidos Recientes</h3>
+                        <a href="./paginas/ventas.html" class="text-sm text-indigo-600 font-medium hover:underline">Ver todos</a>
+                    </div>
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-500">
+                            <tr>
+                                <th class="px-6 py-3 font-medium">Cliente</th>
+                                <th class="px-6 py-3 font-medium">Producto</th>
+                                <th class="px-6 py-3 font-medium">Estado</th>
+                                <th class="px-6 py-3 font-medium text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaPedidos" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+
+                <!-- Meta Mensual: la meta se guarda en este navegador; el avance viene de la BD -->
+                <div class="bg-indigo-600 rounded-2xl p-6 text-white shadow-sm relative overflow-hidden">
+                    <!-- Adorno de fondo -->
+                    <div class="absolute -right-10 -top-10 w-40 h-40 bg-white opacity-10 rounded-full blur-2xl"></div>
+                    
+                    <div class="flex items-center justify-between mb-8">
+                        <h3 class="font-bold">Meta Mensual</h3>
+                        <button onclick="definirMeta()" class="p-1.5 rounded-lg text-indigo-200 hover:text-white hover:bg-white/10 transition" title="Definir meta mensual">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="mb-2">
+                        <span id="metaActual" class="text-3xl font-bold">---</span>
+                        <span id="metaObjetivo" class="text-indigo-200 text-sm">de ---</span>
+                    </div>
+                    
+                    <!-- Barra de progreso vacía -->
+                    <div class="w-full bg-indigo-400/30 rounded-full h-2 mb-2">
+                        <div id="metaBarra" class="bg-white h-2 rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-indigo-200">
+                        <span id="metaPorcentaje">0% completado</span>
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t border-indigo-500/50">
+                        <p id="metaMensaje" class="text-sm text-indigo-100">Cargando avance del mes…</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Lógica de la página -->
+    <script src="./scripts/dashboard.js"></script>
+</body>
+</html>

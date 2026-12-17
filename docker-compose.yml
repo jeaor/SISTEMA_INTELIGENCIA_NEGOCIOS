@@ -1,0 +1,23 @@
+# Uso: docker compose --env-file backend/.env up -d
+name: sistema-inteligencia-negocios
+
+services:
+  base_datos:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${BASE_DATOS_NOMBRE:?Falta BASE_DATOS_NOMBRE}
+      POSTGRES_USER: ${BASE_DATOS_ADMIN_USUARIO:?Falta BASE_DATOS_ADMIN_USUARIO}
+      POSTGRES_PASSWORD: ${BASE_DATOS_ADMIN_CONTRASENA:?Falta BASE_DATOS_ADMIN_CONTRASENA}
+    ports:
+      - "127.0.0.1:${BASE_DATOS_PUERTO:-5432}:5432"
+    volumes:
+      - datos_postgresql:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  datos_postgresql:

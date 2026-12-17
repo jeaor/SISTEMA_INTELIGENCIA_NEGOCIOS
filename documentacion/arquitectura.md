@@ -1,0 +1,62 @@
+# Arquitectura del proyecto
+
+El frontend y el backend están separados. El frontend consumirá el backend mediante solicitudes HTTP a una API REST.
+
+## Flujo de una solicitud
+
+```text
+frontend -> api -> servicios -> repositorios -> PostgreSQL
+```
+
+- `api` recibe la solicitud, la valida con `esquemas` y llama a un servicio.
+- `servicios` aplica las reglas de negocio, sin conocer detalles de HTTP.
+- `repositorios` consulta y guarda `modelos` mediante SQLAlchemy.
+
+## Backend
+
+| Directorio | Responsabilidad |
+| --- | --- |
+| `aplicacion/api/` | Endpoints de la API |
+| `aplicacion/configuracion/` | Variables de entorno y conexión a PostgreSQL |
+| `aplicacion/modelos/` | Entidades de la base de datos |
+| `aplicacion/esquemas/` | Validación de datos con Pydantic |
+| `aplicacion/repositorios/` | Acceso a datos |
+| `aplicacion/servicios/` | Lógica de negocio |
+| `aplicacion/utilidades/` | Funciones auxiliares reutilizables |
+| `base_datos/` | Script SQL del esquema inicial y los datos de prueba |
+| `migraciones/` | Configuración de Alembic; las migraciones se guardan en `versiones/` |
+| `pruebas/` | Pruebas automatizadas |
+| `archivos/` | Archivos importados y reportes generados, excluidos de Git |
+
+## Frontend
+
+| Directorio | Responsabilidad |
+| --- | --- |
+| `paginas/` | Páginas HTML del sistema |
+| `componentes/` | Elementos reutilizables |
+| `estilos/` | Estilos personalizados |
+| `scripts/` | `api.js` (sesión, llamadas a la API y utilidades comunes) y un archivo por página |
+| `imagenes/` | Recursos gráficos |
+
+## Nomenclatura
+
+El código propio, las tablas y las columnas se nombran en español, sin abreviaturas innecesarias. Se conservan los nombres que exigen las herramientas, como `env.py`, `upgrade()`, `model_config` o el prefijo `test_` de pytest.
+
+Cada entidad nueva debe heredar de `ModeloBase` e importarse en `aplicacion/modelos/__init__.py` para que Alembic la detecte.
+
+## Base de datos
+
+El esquema inicial se crea con `backend/base_datos/esquema_inicial.sql`. Los modelos de `aplicacion/modelos/` lo reflejan exactamente; `alembic -c migraciones/alembic.ini check` debe responder «No new upgrade operations detected». Los cambios posteriores al esquema se hacen con migraciones de Alembic.
+
+Decisiones principales:
+
+- Claves primarias UUID v7: no se pueden adivinar desde las URL de la API y se insertan en orden, como un SERIAL.
+- Las ventas no se borran: se anulan, y la anulación devuelve el stock.
+- El precio y el total de una venta los calcula el servidor; el navegador solo envía productos y cantidades.
+- El stock solo cambia a través de `servicios/inventario.py`, que anota cada cambio en `movimientos_stock` (cantidad, motivo y usuario) en la misma transacción. La API no tiene permiso para modificar ni borrar ese historial.
+- Cada línea de venta guarda el costo del momento (`costo_unitario`). Un costo sin registrar es `NULL`, no 0, y esas ventas se informan aparte en lugar de contarse como ganancia. Solo el administrador recibe costos y ganancias.
+- Las filas de productos se bloquean (`SELECT ... FOR UPDATE`) al vender, para que dos ventas simultáneas no vendan el mismo stock.
+
+## Autenticación
+
+`POST /api/autenticacion/iniciar-sesion` verifica la contraseña (bcrypt) y devuelve un token JWT firmado con `CLAVE_SECRETA`. El frontend lo guarda en `sessionStorage` y lo envía en la cabecera `Authorization: Bearer`. El token lleva una huella de la contraseña guardada: al cambiarla, los tokens anteriores dejan de valer. Todos los endpoints, salvo `/api/salud`, el inicio de sesión y el registro (cerrado por defecto), lo exigen.

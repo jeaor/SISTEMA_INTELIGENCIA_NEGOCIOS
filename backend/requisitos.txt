@@ -1,0 +1,21 @@
+# API
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+
+# Validación y configuración
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
+
+# Base de datos
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+
+# Seguridad
+bcrypt==5.1.0
+PyJWT==2.15.1
+
+# Pruebas
+pytest==9.2.0
+httpx==0.29.0

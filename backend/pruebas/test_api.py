@@ -1,0 +1,606 @@
+"""Pruebas de la API contra la base de datos local con los datos del seed.
+
+Solo leen datos: no modifican la base. Si PostgreSQL no está disponible o el
+esquema no está cargado, se omiten en lugar de fallar.
+"""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from aplicacion.configuracion.base_datos import motor_base_datos
+from aplicacion.principal import aplicacion
+
+
+def _base_datos_lista() -> bool:
+    try:
+        with motor_base_datos.connect() as conexion:
+            return bool(conexion.execute(text("SELECT count(*) FROM usuarios")).scalar())
+    except SQLAlchemyError:
+        return False
+
+
+pytestmark = pytest.mark.skipif(
+    not _base_datos_lista(), reason="PostgreSQL sin el esquema de base_datos/esquema_inicial.sql"
+)
+
+cliente = TestClient(aplicacion)
+
+
+@pytest.fixture(autouse=True)
+def limites_de_intentos_limpios():
+    """Cada prueba empieza sin intentos fallidos acumulados por las anteriores."""
+    from aplicacion.utilidades import limite_intentos
+
+    for limitador in limite_intentos.TODOS:
+        limitador.reiniciar()
+    yield
+
+
+@pytest.fixture(scope="module")
+def cabeceras() -> dict[str, str]:
+    """Token de un administrador existente, sin necesitar su contraseña."""
+    from aplicacion.utilidades.seguridad import crear_token
+
+    with motor_base_datos.connect() as conexion:
+        admin = conexion.execute(
+            text("SELECT id, password_hash FROM usuarios WHERE rol = 'admin' ORDER BY created_at LIMIT 1")
+        ).first()
+    if admin is None:
+        pytest.skip("No hay ningún usuario administrador.")
+    return {"Authorization": f"Bearer {crear_token(*admin)}"}
+
+
+def test_salud_confirma_conexion_con_postgresql():
+    assert cliente.get("/api/salud").json() == {"api": "ok", "base_datos": "ok"}
+
+
+def test_endpoints_exigen_sesion():
+    assert cliente.get("/api/tablero").status_code == 401
+    assert cliente.get("/api/ventas", headers={"Authorization": "Bearer falso"}).status_code == 401
+
+
+def test_credenciales_incorrectas_no_revelan_si_el_correo_existe():
+    existente = cliente.post("/api/autenticacion/iniciar-sesion",
+                             json={"email": "admin@empresa.com", "contrasena": "incorrecta"})
+    inexistente = cliente.post("/api/autenticacion/iniciar-sesion",
+                               json={"email": "nadie@empresa.com", "contrasena": "incorrecta"})
+    assert existente.status_code == inexistente.status_code == 401
+    assert existente.json() == inexistente.json()
+
+
+@pytest.mark.parametrize("ruta", [
+    "/api/tablero", "/api/ventas", "/api/ventas/resumen", "/api/clientes",
+    "/api/clientes/resumen", "/api/productos", "/api/productos/resumen", "/api/categorias",
+    "/api/analisis?periodo=diario", "/api/analisis?periodo=semanal", "/api/analisis?periodo=mensual",
+])
+def test_lecturas_responden(ruta, cabeceras):
+    assert cliente.get(ruta, headers=cabeceras).status_code == 200
+
+
+def test_venta_rechaza_stock_insuficiente_sin_modificar_datos(cabeceras):
+    producto = cliente.get("/api/productos", headers=cabeceras).json()[0]
+    respuesta = cliente.post("/api/ventas", headers=cabeceras, json={
+        "metodo_pago": "efectivo",
+        "lineas": [{"producto_id": producto["id"], "cantidad": producto["stock"] + 1}],
+    })
+    assert respuesta.status_code == 409
+    despues = next(p for p in cliente.get("/api/productos", headers=cabeceras).json() if p["id"] == producto["id"])
+    assert despues["stock"] == producto["stock"]
+
+
+def test_frontend_se_sirve_desde_el_backend():
+    assert "Business BI" in cliente.get("/login/login.html").text
+
+
+@pytest.fixture
+def registro_abierto(monkeypatch):
+    from aplicacion.configuracion.configuracion_general import obtener_configuracion
+
+    monkeypatch.setattr(obtener_configuracion(), "registro_publico_habilitado", True)
+
+
+def test_registro_publico_cerrado_por_defecto():
+    from aplicacion.configuracion.configuracion_general import ConfiguracionGeneral
+
+    assert ConfiguracionGeneral.model_fields["registro_publico_habilitado"].default is False
+
+
+def test_login_sabe_si_el_registro_esta_abierto(registro_abierto):
+    assert cliente.get("/api/autenticacion/registro").json() == {"habilitado": True}
+
+
+def test_registro_rechaza_correo_ya_registrado(registro_abierto):
+    respuesta = cliente.post("/api/autenticacion/registro", json={
+        "nombre": "Duplicado", "email": "ADMIN@empresa.com", "contrasena": "OtraClave123",
+    })
+    assert respuesta.status_code == 409
+
+
+def test_registro_valida_longitud_de_contrasena():
+    respuesta = cliente.post("/api/autenticacion/registro", json={
+        "nombre": "Corta", "email": "corta@empresa.com", "contrasena": "123",
+    })
+    assert respuesta.status_code == 422
+
+
+def test_registro_se_puede_desactivar(monkeypatch):
+    from aplicacion.configuracion.configuracion_general import obtener_configuracion
+
+    monkeypatch.setattr(obtener_configuracion(), "registro_publico_habilitado", False)
+    respuesta = cliente.post("/api/autenticacion/registro", json={
+        "nombre": "Bloqueado", "email": "bloqueado@empresa.com", "contrasena": "Clave12345",
+    })
+    assert respuesta.status_code == 403
+    assert cliente.get("/api/autenticacion/registro").json() == {"habilitado": False}
+
+
+@pytest.fixture()
+def cabeceras_vendedor():
+    """Crea un vendedor temporal, devuelve su token y lo elimina al terminar."""
+    from aplicacion.utilidades.seguridad import crear_token, generar_hash
+
+    password_hash = generar_hash("Clave12345")
+    with motor_base_datos.begin() as conexion:
+        usuario_id = conexion.execute(text(
+            "INSERT INTO usuarios (nombre, email, password_hash, rol) "
+            "VALUES ('Vendedor de prueba', 'vendedor.pytest@empresa.com', :h, 'vendedor') RETURNING id"
+        ), {"h": password_hash}).scalar_one()
+    try:
+        yield {"Authorization": f"Bearer {crear_token(usuario_id, password_hash)}"}
+    finally:
+        with motor_base_datos.begin() as conexion:
+            conexion.execute(text("DELETE FROM usuarios WHERE id = :id"), {"id": usuario_id})
+
+
+def test_vendedor_no_puede_eliminar_productos_ni_anular_ventas(cabeceras, cabeceras_vendedor):
+    producto = cliente.get("/api/productos", headers=cabeceras).json()[0]
+    venta = cliente.get("/api/ventas", headers=cabeceras).json()[0]
+
+    eliminar = cliente.delete(f"/api/productos/{producto['id']}", headers=cabeceras_vendedor)
+    anular = cliente.post(f"/api/ventas/{venta['id']}/anular", headers=cabeceras_vendedor)
+    assert eliminar.status_code == anular.status_code == 403
+    assert "administrador" in eliminar.json()["detail"]
+
+    # Nada cambió: el producto sigue existiendo y la venta conserva su estado.
+    ids = {p["id"] for p in cliente.get("/api/productos", headers=cabeceras).json()}
+    assert producto["id"] in ids
+    estado = next(v["estado"] for v in cliente.get("/api/ventas", headers=cabeceras).json() if v["id"] == venta["id"])
+    assert estado == venta["estado"]
+
+
+def test_vendedor_si_puede_consultar(cabeceras_vendedor):
+    assert cliente.get("/api/tablero", headers=cabeceras_vendedor).status_code == 200
+
+
+def test_qr_yape_plin_lo_consulta_cualquier_usuario(cabeceras_vendedor):
+    respuesta = cliente.get("/api/pagos/qr-yape-plin", headers=cabeceras_vendedor)
+    assert respuesta.status_code == 200
+    assert "configurado" in respuesta.json()
+
+
+def test_vendedor_no_puede_cambiar_ni_borrar_el_qr(cabeceras_vendedor):
+    imagen_png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    guardar = cliente.put("/api/pagos/qr-yape-plin", headers=cabeceras_vendedor,
+                          json={"imagen_base64": imagen_png, "titular": "Ladrón"})
+    borrar = cliente.delete("/api/pagos/qr-yape-plin", headers=cabeceras_vendedor)
+    assert guardar.status_code == borrar.status_code == 403
+
+
+@pytest.mark.parametrize("contenido", [
+    "data:image/png;base64,SG9sYQ==",          # base64 válido pero no es una imagen
+    "esto no es base64 !!!",
+])
+def test_qr_rechaza_archivos_que_no_son_imagenes(cabeceras, contenido):
+    respuesta = cliente.put("/api/pagos/qr-yape-plin", headers=cabeceras, json={"imagen_base64": contenido})
+    assert respuesta.status_code == 422
+
+
+# ------------------------------------------------- Correcciones de seguridad
+
+def test_vendedor_no_puede_cambiar_precios_ni_stock_minimo(cabeceras, cabeceras_vendedor):
+    producto = cliente.get("/api/productos", headers=cabeceras).json()[0]
+    for cambio in ({"precio": "0.10"}, {"stock_minimo": 0}, {"stock": producto["stock"], "precio": "0.10"}):
+        respuesta = cliente.patch(f"/api/productos/{producto['id']}", headers=cabeceras_vendedor, json=cambio)
+        assert respuesta.status_code == 403, cambio
+    despues = next(p for p in cliente.get("/api/productos", headers=cabeceras).json() if p["id"] == producto["id"])
+    assert despues["precio"] == producto["precio"]
+    assert despues["stock_minimo"] == producto["stock_minimo"]
+
+
+def test_el_stock_no_se_cambia_sin_dejar_movimiento(cabeceras):
+    producto = cliente.get("/api/productos", headers=cabeceras).json()[0]
+    respuesta = cliente.patch(f"/api/productos/{producto['id']}", headers=cabeceras, json={"stock": 999})
+    assert respuesta.status_code == 422
+
+
+def test_vendedor_no_puede_eliminar_clientes(cabeceras, cabeceras_vendedor):
+    clientes = cliente.get("/api/clientes", headers=cabeceras).json()
+    if not clientes:
+        pytest.skip("No hay clientes.")
+    respuesta = cliente.delete(f"/api/clientes/{clientes[0]['id']}", headers=cabeceras_vendedor)
+    assert respuesta.status_code == 403
+
+
+def test_login_se_bloquea_tras_cinco_fallos():
+    datos = {"email": "fuerza.bruta@ejemplo.com", "contrasena": "incorrecta"}
+    codigos = [cliente.post("/api/autenticacion/iniciar-sesion", json=datos).status_code for _ in range(6)]
+    assert codigos == [401] * 5 + [429]
+    bloqueado = cliente.post("/api/autenticacion/iniciar-sesion", json=datos)
+    assert int(bloqueado.headers["Retry-After"]) > 0
+    assert "Demasiados intentos" in bloqueado.json()["detail"]
+
+
+def test_login_limita_por_equipo_aunque_cambie_el_correo():
+    codigos = [
+        cliente.post("/api/autenticacion/iniciar-sesion",
+                     json={"email": f"usuario{i}@ejemplo.com", "contrasena": "x"}).status_code
+        for i in range(21)
+    ]
+    assert codigos[:20] == [401] * 20 and codigos[20] == 429
+
+
+def test_registro_limitado_por_equipo(registro_abierto):
+    # Correo ya registrado: se cuenta el intento sin crear ninguna cuenta.
+    datos = {"nombre": "Spam", "email": "admin@empresa.com", "contrasena": "Clave12345"}
+    codigos = [cliente.post("/api/autenticacion/registro", json=datos).status_code for _ in range(6)]
+    assert codigos == [409] * 5 + [429]
+
+
+def test_api_no_usa_superusuario_de_postgresql():
+    with motor_base_datos.connect() as conexion:
+        superusuario, puede_crear = conexion.execute(text(
+            "SELECT rolsuper, has_schema_privilege('public', 'CREATE') FROM pg_roles WHERE rolname = current_user"
+        )).one()
+    assert not superusuario and not puede_crear
+
+
+def test_seed_no_contiene_contrasenas_utilizables():
+    from pathlib import Path
+
+    script = (Path(__file__).resolve().parents[1] / "base_datos" / "esquema_inicial.sql").read_text(encoding="utf-8")
+    assert "$2b$" not in script and "Admin123!" not in script
+
+
+def test_categoria_duplicada_se_rechaza_sin_importar_mayusculas(cabeceras):
+    existente = cliente.get("/api/categorias", headers=cabeceras).json()
+    if not existente:
+        pytest.skip("No hay categorías en el seed.")
+    nombre = f"  {existente[0]['nombre'].upper()}  "
+    respuesta = cliente.post("/api/categorias", headers=cabeceras, json={"nombre": nombre})
+    assert respuesta.status_code == 409
+    assert len(cliente.get("/api/categorias", headers=cabeceras).json()) == len(existente)
+
+
+def test_categoria_con_nombre_vacio_se_rechaza(cabeceras):
+    assert cliente.post("/api/categorias", headers=cabeceras, json={"nombre": "   "}).status_code == 422
+
+
+
+def test_registro_publico_no_permite_elegir_rol():
+    respuesta = cliente.post("/api/autenticacion/registro", json={
+        "nombre": "Intruso", "email": "intruso@empresa.com", "contrasena": "Clave12345", "rol": "admin",
+    })
+    assert respuesta.status_code == 422
+    with motor_base_datos.connect() as conexion:
+        creado = conexion.execute(text("SELECT 1 FROM usuarios WHERE email = 'intruso@empresa.com'")).first()
+    assert creado is None
+
+
+def test_vendedor_no_puede_gestionar_usuarios(cabeceras_vendedor):
+    assert cliente.get("/api/usuarios", headers=cabeceras_vendedor).status_code == 403
+    crear = cliente.post("/api/usuarios", headers=cabeceras_vendedor, json={
+        "nombre": "Intruso", "email": "intruso@empresa.com", "contrasena": "Clave12345", "rol": "admin",
+    })
+    assert crear.status_code == 403
+
+
+def test_administrador_lista_usuarios(cabeceras):
+    respuesta = cliente.get("/api/usuarios", headers=cabeceras)
+    assert respuesta.status_code == 200
+    assert all("password_hash" not in u for u in respuesta.json())
+
+
+def test_administrador_no_puede_cambiar_su_propio_rol(cabeceras):
+    yo = cliente.get("/api/autenticacion/yo", headers=cabeceras).json()
+    respuesta = cliente.patch(f"/api/usuarios/{yo['id']}/rol", headers=cabeceras, json={"rol": "vendedor"})
+    assert respuesta.status_code == 400
+    assert cliente.get("/api/autenticacion/yo", headers=cabeceras).json()["rol"] == "admin"
+
+
+@pytest.fixture
+def cliente_reversible():
+    """Cliente cuya sesión de base de datos vive dentro de una transacción que se
+    deshace al terminar: lo que la prueba borre o cree nunca queda guardado,
+    aunque el código bajo prueba falle."""
+    from sqlalchemy.orm import Session
+
+    from aplicacion.configuracion.base_datos import obtener_sesion
+
+    conexion = motor_base_datos.connect()
+    transaccion = conexion.begin()
+    # create_savepoint: los commit() del código solo cierran un savepoint.
+    sesion = Session(bind=conexion, join_transaction_mode="create_savepoint")
+    aplicacion.dependency_overrides[obtener_sesion] = lambda: sesion
+    try:
+        yield TestClient(aplicacion), conexion
+    finally:
+        aplicacion.dependency_overrides.pop(obtener_sesion, None)
+        sesion.close()
+        transaccion.rollback()
+        conexion.close()
+
+
+def test_vendedor_no_puede_eliminar_usuarios(cliente_reversible, cabeceras, cabeceras_vendedor):
+    cliente_tx, _ = cliente_reversible
+    otro = cliente_tx.get("/api/usuarios", headers=cabeceras).json()[0]
+    assert cliente_tx.delete(f"/api/usuarios/{otro['id']}", headers=cabeceras_vendedor).status_code == 403
+
+
+def test_eliminar_usuario_inexistente_responde_404(cabeceras):
+    import uuid
+
+    assert cliente.delete(f"/api/usuarios/{uuid.uuid4()}", headers=cabeceras).status_code == 404
+
+
+def test_administrador_no_puede_eliminarse_a_si_mismo(cliente_reversible, cabeceras):
+    cliente_tx, _ = cliente_reversible
+    yo = cliente_tx.get("/api/autenticacion/yo", headers=cabeceras).json()
+    assert cliente_tx.delete(f"/api/usuarios/{yo['id']}", headers=cabeceras).status_code == 400
+
+
+def test_no_se_elimina_un_usuario_con_ventas(cliente_reversible, cabeceras):
+    cliente_tx, conexion = cliente_reversible
+    yo = cliente_tx.get("/api/autenticacion/yo", headers=cabeceras).json()
+    con_ventas = conexion.execute(
+        text("SELECT usuario_id FROM ventas WHERE usuario_id <> :yo LIMIT 1"), {"yo": yo["id"]}
+    ).scalar()
+    if con_ventas is None:
+        pytest.skip("No hay ventas de otro usuario.")
+    assert cliente_tx.delete(f"/api/usuarios/{con_ventas}", headers=cabeceras).status_code == 409
+
+
+def test_administrador_elimina_cuenta_sin_ventas(cliente_reversible, cabeceras):
+    cliente_tx, conexion = cliente_reversible
+    creado = cliente_tx.post("/api/usuarios", headers=cabeceras, json={
+        "nombre": "Temporal", "email": "temporal.eliminar@empresa.com", "contrasena": "Clave12345", "rol": "vendedor",
+    })
+    assert creado.status_code == 201
+    assert cliente_tx.delete(f"/api/usuarios/{creado.json()['id']}", headers=cabeceras).status_code == 204
+    emails = {u["email"] for u in cliente_tx.get("/api/usuarios", headers=cabeceras).json()}
+    assert "temporal.eliminar@empresa.com" not in emails
+
+
+# ------------------------------------- Venta múltiple, costos y movimientos
+
+@pytest.fixture
+def dos_productos(cliente_reversible, cabeceras):
+    """Uno con costo conocido y otro sin costo; desaparecen al terminar la prueba."""
+    cliente_tx, _ = cliente_reversible
+    creados = []
+    for sku, precio, costo in (("PYTEST-A", "10.00", "6.00"), ("PYTEST-B", "5.00", None)):
+        respuesta = cliente_tx.post("/api/productos", headers=cabeceras, json={
+            "sku": sku, "nombre": sku, "precio": precio, "costo": costo, "stock": 10,
+        })
+        assert respuesta.status_code == 201, respuesta.text
+        creados.append(respuesta.json())
+    return creados
+
+
+def _vender(cliente_tx, cabeceras, *lineas):
+    return cliente_tx.post("/api/ventas", headers=cabeceras, json={
+        "metodo_pago": "efectivo",
+        "lineas": [{"producto_id": p["id"], "cantidad": n} for p, n in lineas],
+    })
+
+
+def _stock(cliente_tx, cabeceras, producto):
+    return cliente_tx.get(f"/api/productos?buscar={producto['sku']}", headers=cabeceras).json()[0]["stock"]
+
+
+def test_venta_con_varios_productos_y_anulacion_dejan_historial(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, b = dos_productos
+    venta = _vender(cliente_tx, cabeceras, (a, 2), (b, 3))
+    assert venta.status_code == 201
+    assert venta.json()["total"] == 35 and len(venta.json()["lineas"]) == 2
+    assert (_stock(cliente_tx, cabeceras, a), _stock(cliente_tx, cabeceras, b)) == (8, 7)
+
+    anulada = cliente_tx.post(f"/api/ventas/{venta.json()['id']}/anular", headers=cabeceras)
+    assert anulada.status_code == 200
+    assert (_stock(cliente_tx, cabeceras, a), _stock(cliente_tx, cabeceras, b)) == (10, 10)
+
+    historial = cliente_tx.get(f"/api/productos/{a['id']}/movimientos", headers=cabeceras).json()
+    assert [(m["tipo"], m["cantidad"], m["stock_resultante"]) for m in historial] == [
+        ("anulacion", 2, 10), ("venta", -2, 8), ("inicial", 10, 10),
+    ]
+    assert all(m["usuario"] for m in historial)
+
+
+def test_si_falta_stock_de_un_producto_no_se_vende_ninguno(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, b = dos_productos
+    assert _vender(cliente_tx, cabeceras, (a, 1), (b, 11)).status_code == 409
+    assert _stock(cliente_tx, cabeceras, a) == 10
+
+
+def test_ganancia_usa_el_costo_del_momento_de_la_venta(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, b = dos_productos
+    antes = cliente_tx.get("/api/analisis", headers=cabeceras).json()
+    assert _vender(cliente_tx, cabeceras, (a, 2), (b, 3)).status_code == 201
+    cambio = cliente_tx.patch(f"/api/productos/{a['id']}", headers=cabeceras, json={"costo": "9.00"})
+    assert cambio.status_code == 200 and cambio.json()["costo"] == 9
+
+    despues = cliente_tx.get("/api/analisis", headers=cabeceras).json()
+    assert despues["ganancia"] - (antes["ganancia"] or 0) == pytest.approx(8)  # 2 x (10 - 6)
+    assert despues["ingresos_sin_costo"] - antes["ingresos_sin_costo"] == pytest.approx(15)
+    assert despues["margen"] is not None
+
+
+def test_costo_se_puede_dejar_sin_registrar(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    ruta = f"/api/productos/{dos_productos[0]['id']}"
+    respuesta = cliente_tx.patch(ruta, headers=cabeceras, json={"costo": None, "precio": None})
+    assert respuesta.json()["costo"] is None and respuesta.json()["precio"] == 10
+
+
+def test_vendedor_no_ve_costos_ni_ganancias(cliente_reversible, cabeceras, cabeceras_vendedor, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, _ = dos_productos
+    assert _vender(cliente_tx, cabeceras, (a, 1)).status_code == 201
+    productos = cliente_tx.get("/api/productos", headers=cabeceras_vendedor).json()
+    assert all(p["costo"] is None for p in productos)
+    analisis = cliente_tx.get("/api/analisis", headers=cabeceras_vendedor).json()
+    assert analisis["ganancia"] is analisis["margen"] is analisis["ingresos_sin_costo"] is None
+    assert all(x["ganancia"] is None for x in analisis["serie"] + analisis["top_productos"])
+    crear = cliente_tx.post("/api/productos", headers=cabeceras_vendedor, json={
+        "sku": "PYTEST-C", "nombre": "C", "precio": "2", "costo": "1",
+    })
+    assert crear.status_code == 403
+
+
+@pytest.mark.parametrize(("tipo", "cantidad", "codigo", "final"), [
+    ("entrada", 5, 201, 15), ("salida", 4, 201, 6), ("conteo", 0, 201, 0),
+    ("salida", 11, 409, 10), ("conteo", 10, 422, 10), ("entrada", 0, 422, 10),
+])
+def test_movimientos_manuales(
+    cliente_reversible, cabeceras, dos_productos, tipo, cantidad, codigo, final
+):
+    cliente_tx, conexion = cliente_reversible
+    ruta = f"/api/productos/{dos_productos[0]['id']}/movimientos"
+    respuesta = cliente_tx.post(ruta, headers=cabeceras, json={
+        "tipo": tipo, "cantidad": cantidad, "motivo": "Prueba automática",
+    })
+    assert respuesta.status_code == codigo, respuesta.text
+    assert _stock(cliente_tx, cabeceras, dos_productos[0]) == final
+
+
+def test_movimiento_exige_motivo(cabeceras):
+    producto = cliente.get("/api/productos", headers=cabeceras).json()[0]
+    respuesta = cliente.post(f"/api/productos/{producto['id']}/movimientos", headers=cabeceras,
+                             json={"tipo": "entrada", "cantidad": 1, "motivo": "  "})
+    assert respuesta.status_code == 422
+
+
+def test_la_api_no_puede_alterar_el_historial_de_stock():
+    with motor_base_datos.connect() as conexion:
+        modificar, borrar, insertar = conexion.execute(text(
+            "SELECT has_table_privilege('movimientos_stock', 'UPDATE'), "
+            "has_table_privilege('movimientos_stock', 'DELETE'), "
+            "has_table_privilege('movimientos_stock', 'INSERT')"
+        )).one()
+    assert insertar and not modificar and not borrar
+
+
+# ------------------------------------------- Sesiones y copia de seguridad
+
+@pytest.fixture
+def admin_temporal(cliente_reversible, cabeceras):
+    """Administrador con contraseña conocida; desaparece al terminar la prueba."""
+    cliente_tx, _ = cliente_reversible
+    datos = {"email": "admin.pytest@empresa.com", "contrasena": "Clave12345"}
+    creado = cliente_tx.post("/api/usuarios", headers=cabeceras, json={**datos, "nombre": "Temporal", "rol": "admin"})
+    assert creado.status_code == 201
+
+    def entrar():
+        token = cliente_tx.post("/api/autenticacion/iniciar-sesion", json=datos).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    return cliente_tx, entrar
+
+
+def test_cambiar_contrasena_cierra_las_otras_sesiones(admin_temporal):
+    cliente_tx, entrar = admin_temporal
+    esta, otra = entrar(), entrar()
+    cambio = cliente_tx.put("/api/autenticacion/contrasena", headers=esta, json={
+        "contrasena_actual": "Clave12345", "contrasena_nueva": "OtraClave678",
+    })
+    assert cambio.status_code == 200
+    nueva = {"Authorization": f"Bearer {cambio.json()['token']}"}
+    assert cliente_tx.get("/api/autenticacion/yo", headers=otra).status_code == 401
+    assert cliente_tx.get("/api/autenticacion/yo", headers=esta).status_code == 401
+    assert cliente_tx.get("/api/autenticacion/yo", headers=nueva).status_code == 200
+
+
+def test_respaldo_solo_para_administradores(cabeceras_vendedor):
+    datos = {"contrasena": "Clave12345"}
+    assert cliente.post("/api/respaldo", json=datos).status_code == 401
+    assert cliente.post("/api/respaldo", headers=cabeceras_vendedor, json=datos).status_code == 403
+
+
+def test_respaldo_exige_la_contrasena_y_limita_intentos(admin_temporal):
+    cliente_tx, entrar = admin_temporal
+    sesion = entrar()
+    codigos = [
+        cliente_tx.post("/api/respaldo", headers=sesion, json={"contrasena": "incorrecta"}).status_code
+        for _ in range(6)
+    ]
+    assert codigos == [400] * 5 + [429]
+
+
+def test_administrador_descarga_el_respaldo(admin_temporal):
+    cliente_tx, entrar = admin_temporal
+    respuesta = cliente_tx.post("/api/respaldo", headers=entrar(), json={"contrasena": "Clave12345"})
+    assert respuesta.status_code == 200, respuesta.text
+    assert respuesta.content.startswith(b"PGDMP")
+    assert ".dump" in respuesta.headers["Content-Disposition"]
+
+
+def test_respaldo_avisa_si_falta_pg_dump(admin_temporal, monkeypatch):
+    from aplicacion.configuracion.configuracion_general import obtener_configuracion
+
+    monkeypatch.setattr(obtener_configuracion(), "ruta_pg_dump", "C:/no/existe/pg_dump.exe")
+    cliente_tx, entrar = admin_temporal
+    respuesta = cliente_tx.post("/api/respaldo", headers=entrar(), json={"contrasena": "Clave12345"})
+    assert respuesta.status_code == 500 and "copia de seguridad" in respuesta.json()["detail"]
+
+
+# ------------------------------------------- Edición y listas completas
+
+def test_administrador_corrige_los_datos_del_producto(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    a, _ = dos_productos
+    venta = _vender(cliente_tx, cabeceras, (a, 1)).json()
+    ruta = f"/api/productos/{a['id']}"
+    cambio = cliente_tx.patch(ruta, headers=cabeceras, json={"nombre": "  Nombre corregido "})
+    assert cambio.status_code == 200
+    assert (cambio.json()["nombre"], cambio.json()["sku"], cambio.json()["precio"]) == ("Nombre corregido", a["sku"], 10)
+    vista = next(v for v in cliente_tx.get("/api/ventas", headers=cabeceras).json() if v["id"] == venta["id"])
+    assert vista["lineas"][0]["producto"] == "Nombre corregido" and vista["total"] == 10
+
+    assert cliente_tx.patch(ruta, headers=cabeceras, json={"nombre": "  "}).status_code == 422
+    # El SKU queda fijo desde que se crea el producto.
+    assert cliente_tx.patch(ruta, headers=cabeceras, json={"sku": "OTRO"}).status_code == 422
+
+
+def test_vendedor_no_puede_cambiar_el_nombre_del_producto(cabeceras, cabeceras_vendedor):
+    producto = cliente.get("/api/productos", headers=cabeceras).json()[0]
+    respuesta = cliente.patch(f"/api/productos/{producto['id']}", headers=cabeceras_vendedor, json={"nombre": "X"})
+    assert respuesta.status_code == 403
+
+
+def test_editar_cliente(cliente_reversible, cabeceras, cabeceras_vendedor):
+    cliente_tx, _ = cliente_reversible
+    uno, otro = (
+        cliente_tx.post("/api/clientes", headers=cabeceras, json={"nombre": n, "email": f"{n}@pytest.pe"}).json()
+        for n in ("uno", "otro")
+    )
+    ruta = f"/api/clientes/{uno['id']}"
+    nuevo = {"nombre": "Uno Corregido", "email": None, "telefono": "999"}
+    assert cliente_tx.put(ruta, headers=cabeceras_vendedor, json=nuevo).status_code == 204
+    visto = cliente_tx.get("/api/clientes?buscar=Uno Corregido", headers=cabeceras).json()[0]
+    assert {k: visto[k] for k in nuevo} == nuevo and visto["id"] == uno["id"]
+    assert cliente_tx.put(ruta, headers=cabeceras, json={"nombre": " "}).status_code == 422
+    assert cliente_tx.put(ruta, headers=cabeceras, json={"nombre": "X", "email": otro["email"]}).status_code == 409
+
+
+@pytest.mark.parametrize("ruta", ["/api/ventas", "/api/clientes", "/api/productos"])
+def test_las_paginas_recorren_la_lista_completa_sin_repetir(ruta, cabeceras):
+    completa = [x["id"] for x in cliente.get(ruta, headers=cabeceras).json()]
+    paginas = [
+        x["id"] for n in range(len(completa) + 1)
+        for x in cliente.get(f"{ruta}?limite=1&desplazamiento={n}", headers=cabeceras).json()
+    ]
+    assert paginas == completa

@@ -1,0 +1,409 @@
+<!-- frontend/paginas/config.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración - Business BI</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- Tus estilos personalizados -->
+    <link rel="stylesheet" href="../estilos/style.css">
+    
+    <!-- Iconos (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Sesión, llamadas a la API y utilidades compartidas -->
+    <script src="../scripts/api.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR (Menú Lateral) -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between h-full hidden md:flex">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 flex items-center px-6 text-white font-bold text-xl gap-3 border-b border-slate-800">
+                <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
+                    <i data-lucide="pie-chart" class="w-5 h-5 text-white"></i>
+                </div>
+                Business BI
+            </div>
+
+            <!-- Navegación -->
+            <nav class="p-4 space-y-1 mt-4">
+                <p class="px-3 text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">Principal</p>
+                <a href="../index.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    Dashboard
+                </a>
+                <a href="./analisis.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    Análisis
+                </a>
+                <a href="./clientes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    Clientes
+                </a>
+                <a href="./ventas.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                    Ventas
+                </a>
+                <a href="./inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                    Inventario
+                </a>
+
+                <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
+                <a href="./reportes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    Reportes
+                </a>
+                <!-- Configuración: Activo -->
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 bg-indigo-600 text-white rounded-lg transition-colors">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    Configuración
+                </a>
+                <a href="./respaldo.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    Copia de seguridad
+                </a>
+            </nav>
+        </div>
+
+        <!-- Perfil de Usuario y Logout -->
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold">
+                        <span id="perfilIniciales">AD</span>
+                    </div>
+                    <div>
+                        <p id="perfilNombre" class="text-sm font-medium text-white">Admin</p>
+                        <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Header Superior -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">Configuración</h1>
+                <p class="text-xs text-slate-500">Administra tu cuenta y revisa la información de contacto.</p>
+            </div>
+            
+            <!-- <div class="flex items-center gap-4">
+                <button class="p-2 text-slate-400 hover:text-slate-600 relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+            </div> -->
+        </header>
+
+        <!-- Área de Scroll -->
+        <div class="flex-1 overflow-y-auto p-8 no-scrollbar">
+            
+            <!-- Contenedor Grid Principal -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
+                
+                <!-- TARJETA 1: Cambio de Contraseña -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Cambio de Contraseña</h3>
+                            <p class="text-xs text-slate-500">Actualiza tu clave de acceso de forma segura.</p>
+                        </div>
+                    </div>
+
+                    <form id="formPassword" class="space-y-4">
+                        <!-- Contraseña Actual -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Contraseña Actual</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="key" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                                <input type="password" id="currentPassword" required
+                                    class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                                    placeholder="••••••••">
+                            </div>
+                        </div>
+
+                        <!-- Nueva Contraseña -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Nueva Contraseña</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                                <input type="password" id="newPassword" required
+                                    class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                                    placeholder="Mínimo 8 caracteres">
+                            </div>
+                        </div>
+
+                        <!-- Confirmar Nueva Contraseña -->
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Confirmar Nueva Contraseña</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <i data-lucide="check-circle" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                                <input type="password" id="confirmPassword" required
+                                    class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                                    placeholder="Repite tu nueva contraseña">
+                            </div>
+                        </div>
+                        <!-- Botón de Guardar -->
+                        <div class="pt-2">
+                            <button type="submit" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
+                                Actualizar Contraseña
+                            </button>
+                        </div>
+                        
+                    </form>
+                </div>
+
+                <!-- TARJETA 2: Información de Contacto (Creador) -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg h-fit">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                            <i data-lucide="headphones" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Soporte y Contacto</h3>
+                            <p class="text-xs text-slate-500">Información del creador del proyecto.</p>
+                        </div>
+                    </div>
+
+                    <!-- Perfil del Creador -->
+                    <div class="flex flex-col items-center text-center py-4">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-2xl font-bold mb-3 shadow-lg shadow-indigo-200">
+                            JP
+                        </div>
+                        <h4 class="font-bold text-slate-800 text-lg">Jean Piere Ortiz Romero</h4>
+                        <p class="text-sm text-indigo-600 font-medium mb-1">Creador & Desarrollador</p>
+                        
+                        <div class="flex items-center gap-2 text-sm text-slate-500 mt-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+                            <i data-lucide="phone" class="w-4 h-4 text-slate-400"></i>
+                            <span>+51 999 999 999</span>
+                        </div>
+                    </div>
+
+                    <!-- Botón de Contactar (Sin funcionalidad por ahora) -->
+                    <div class="mt-6 pt-6 border-t border-slate-100">
+                        <button onclick="contactar()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 border border-indigo-200 rounded-lg text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            Contactar al Soporte
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TARJETA 3: Código QR de Yape / Plin (lo completa config.js según el rol) -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm transition-all duration-300 hover:shadow-lg lg:col-span-2">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="p-2 bg-violet-50 text-violet-600 rounded-lg">
+                            <i data-lucide="qr-code" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-slate-800">Código QR de Yape / Plin</h3>
+                            <p class="text-xs text-slate-500">Se muestra en «Nueva Venta» cuando el cliente paga con Yape o Plin.</p>
+                        </div>
+                        <span id="qrEstado" class="hidden px-2 py-1 rounded-full text-xs font-medium"></span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-[13rem_1fr] gap-6 items-start">
+                        <!-- Vista previa -->
+                        <div id="qrVistaPrevia" class="w-52 h-52 mx-auto rounded-xl border border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-center text-slate-400 p-2">
+                            <i data-lucide="image" class="w-8 h-8 mb-2"></i>
+                            <p class="text-xs">Cargando…</p>
+                        </div>
+
+                        <!-- Controles: solo el administrador puede editarlos -->
+                        <form id="formQr" class="space-y-4">
+                            <div id="qrAvisoRol" class="hidden p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-sm flex items-start gap-2">
+                                <i data-lucide="lock" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                                <span>Solo el administrador puede subir o cambiar el código QR. Así se evita que alguien lo reemplace por otro y desvíe los pagos.</span>
+                            </div>
+
+                            <div>
+                                <label for="qrArchivo" class="block text-sm font-medium text-slate-700 mb-1">Imagen del QR</label>
+                                <input type="file" id="qrArchivo" accept="image/png,image/jpeg,image/webp"
+                                    class="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100 file:cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:file:cursor-not-allowed disabled:file:bg-slate-100 disabled:file:text-slate-400">
+                                <p class="text-xs text-slate-400 mt-1">PNG, JPG o WEBP, hasta 2 MB. Puedes usar la captura del QR que te da la app de Yape o Plin.</p>
+                            </div>
+
+                            <div>
+                                <label for="qrTitular" class="block text-sm font-medium text-slate-700 mb-1">Titular <span class="text-slate-400 font-normal">(opcional)</span></label>
+                                <input type="text" id="qrTitular" maxlength="100" placeholder="Ej. Bodega San Juan - Jean Piere O."
+                                    class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed">
+                                <p class="text-xs text-slate-400 mt-1">El nombre que el cliente verá en su app al pagar. Ayuda a confirmar que el dinero llega a la cuenta correcta.</p>
+                            </div>
+
+                            <div id="qrAcciones" class="flex flex-col sm:flex-row gap-3 pt-1">
+                                <button type="submit" id="btnGuardarQr"
+                                    class="flex-1 flex justify-center items-center gap-2 py-2.5 px-4 rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-all">
+                                    Guardar QR
+                                </button>
+                                <button type="button" id="btnQuitarQr"
+                                    class="hidden sm:w-auto py-2.5 px-4 rounded-lg text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
+                                    Quitar QR
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- TARJETA 4: Usuarios y permisos (solo administradores; config.js la muestra) -->
+                <div id="tarjetaUsuarios" class="hidden bg-white p-6 rounded-2xl border border-slate-100 shadow-sm transition-all duration-300 hover:shadow-lg lg:col-span-2">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="p-2 bg-amber-50 text-amber-600 rounded-lg">
+                            <i data-lucide="users-round" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-800">Usuarios y permisos</h3>
+                            <p class="text-xs text-slate-500">Crea cuentas de vendedor o de administrador, cambia su rol o elimínalas. Solo los administradores ven esta sección.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Formulario: nueva cuenta -->
+                        <form id="formUsuario" class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="text-sm font-medium text-slate-700 mb-3">Nueva cuenta</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
+                            <div>
+                                <label for="usuNombre" class="block text-xs font-medium text-slate-600 mb-1">Nombre completo</label>
+                                <input id="usuNombre" type="text" required maxlength="100" autocomplete="off" class="bg-white block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm" placeholder="Ej. Ana Torres">
+                            </div>
+                            <div>
+                                <label for="usuEmail" class="block text-xs font-medium text-slate-600 mb-1">Correo electrónico</label>
+                                <input id="usuEmail" type="email" required maxlength="150" autocomplete="off" class="bg-white block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm" placeholder="ana@empresa.com">
+                            </div>
+                            <div>
+                                <label for="usuContrasena" class="block text-xs font-medium text-slate-600 mb-1">Contraseña inicial</label>
+                                <div class="relative">
+                                    <input id="usuContrasena" type="password" required minlength="8" maxlength="72" autocomplete="new-password" class="bg-white block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm" placeholder="Mínimo 8 caracteres">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="usuRol" class="block text-xs font-medium text-slate-600 mb-1">Rol</label>
+                                <select id="usuRol" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm bg-white">
+                                    <option value="vendedor">Vendedor</option>
+                                    <option value="admin">Administrador</option>
+                                </select>
+                            </div>
+                            </div>
+                            <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <p class="text-xs text-slate-400">Entrégale la contraseña a la persona; luego puede cambiarla en «Cambio de Contraseña».</p>
+                            <button type="submit" id="btnCrearUsuario"
+                                class="sm:w-48 shrink-0 flex justify-center items-center gap-2 py-2.5 px-4 rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-all">
+                                Crear cuenta
+                            </button>
+                            </div>
+                        </form>
+
+                        <!-- Lista de cuentas -->
+                        <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-500">
+                                    <tr>
+                                        <th class="px-4 py-3 font-medium">Nombre</th>
+                                        <th class="px-4 py-3 font-medium">Correo</th>
+                                        <th class="px-4 py-3 font-medium text-center">Rol</th>
+                                        <th class="px-4 py-3 font-medium text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaUsuarios" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL: Confirmar creación de una cuenta de administrador -->
+    <div id="modalCrearAdmin" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="tituloCrearAdmin"
+            class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
+            <div class="p-6 text-center">
+                <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <i data-lucide="shield-plus" class="w-6 h-6"></i>
+                </div>
+                <h3 id="tituloCrearAdmin" class="font-bold text-slate-800 text-lg">
+                    ¿Estás seguro de crear como administrador a <span id="crearAdminNombre" class="text-indigo-600"></span>?
+                </h3>
+                <p id="crearAdminEmail" class="mt-1 text-sm text-slate-500"></p>
+                <div class="mt-4 flex items-center justify-center">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700">Administrador</span>
+                </div>
+                <p class="mt-4 text-xs text-slate-400">Tendrá acceso total: podrá cambiar precios, eliminar productos, anular ventas y gestionar otras cuentas.</p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="cancelarCrearAdmin()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button id="btnConfirmarCrearAdmin" onclick="confirmarCrearAdmin()" class="px-4 py-2 text-sm font-medium text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition shadow-sm">Sí, crear administrador</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmar cambio de rol (config.js pone textos, colores e ícono) -->
+    <div id="modalCambiarRol" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="tituloCambiarRol"
+            class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
+            <div class="p-6 text-center">
+                <div id="rolIcono" class="w-12 h-12 mx-auto mb-4 rounded-full flex items-center justify-center"></div>
+                <h3 id="tituloCambiarRol" class="font-bold text-slate-800 text-lg">
+                    ¿Estás seguro de <span id="rolAccion"></span> a <span id="rolNombre" class="text-indigo-600"></span>?
+                </h3>
+                <p id="rolEmail" class="mt-1 text-sm text-slate-500"></p>
+                <div class="mt-4 flex items-center justify-center gap-3">
+                    <span id="rolActual"></span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
+                    <span id="rolNuevo"></span>
+                </div>
+                <p id="rolDetalle" class="mt-4 text-xs text-slate-400"></p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="cancelarCambioRol()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button id="btnConfirmarRol" onclick="confirmarCambioRol()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg transition shadow-sm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmar eliminación de una cuenta -->
+    <div id="modalEliminarUsuario" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="tituloEliminarUsuario"
+            class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
+            <div class="p-6 text-center">
+                <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                    <i data-lucide="trash-2" class="w-6 h-6"></i>
+                </div>
+                <h3 id="tituloEliminarUsuario" class="font-bold text-slate-800 text-lg">¿Estás seguro de eliminar esta cuenta?</h3>
+                <p class="mt-2 text-sm font-medium text-slate-700" id="eliminarNombre"></p>
+                <p class="text-sm text-slate-500" id="eliminarEmail"></p>
+                <p class="mt-3 text-xs text-slate-400">La persona ya no podrá iniciar sesión. Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+                <button onclick="cancelarEliminarUsuario()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button id="btnConfirmarEliminar" onclick="confirmarEliminarUsuario()" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition shadow-sm">Sí, eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica de la página -->
+    <script src="../scripts/config.js?v=7"></script>
+</body>
+</html>

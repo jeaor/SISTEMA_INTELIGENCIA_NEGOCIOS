@@ -1,0 +1,265 @@
+<!-- frontend/login/login.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Business BI</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- Tus estilos -->
+    <link rel="stylesheet" href="../estilos/style.css">
+
+    <!-- Iconos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Utilidades compartidas (página pública: no exige sesión) -->
+    <script src="../scripts/api.js" data-publica></script>
+</head>
+<body class="bg-slate-50 flex items-center justify-center min-h-screen py-8">
+
+    <!-- Contenedor del Login / Registro -->
+    <div class="w-full max-w-md p-8 bg-white rounded-2xl shadow-xl border border-slate-100">
+
+        <!-- Logo y títulos (cambian según la vista) -->
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center mb-4 shadow-lg shadow-indigo-200">
+                <i data-lucide="pie-chart" class="w-6 h-6 text-white"></i>
+            </div>
+            <h1 id="titulo" class="text-2xl font-bold text-slate-800">Bienvenido de nuevo</h1>
+            <p id="subtitulo" class="text-sm text-slate-500 mt-1">Ingresa a tu cuenta para ver tus métricas</p>
+        </div>
+
+        <!-- Mensaje de Error (compartido por ambas vistas, oculto por defecto) -->
+        <div id="errorMessage" class="hidden mb-5 p-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-lg flex items-start gap-2">
+            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0"></i>
+            <span id="errorText" class="whitespace-pre-line">Error</span>
+        </div>
+
+        <!-- ============================ VISTA: INICIAR SESIÓN ============================ -->
+        <form id="loginForm" class="space-y-5">
+            <!-- Campo Usuario -->
+            <div>
+                <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="mail" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    <input type="email" id="email" required autocomplete="username"
+                        class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        placeholder="admin@empresa.com">
+                </div>
+            </div>
+
+            <!-- Campo Contraseña -->
+            <div>
+                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="lock" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    <input type="password" id="password" required autocomplete="current-password"
+                        class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        placeholder="••••••••">
+                </div>
+            </div>
+
+            <!-- Botón Ingresar -->
+            <button type="submit"
+                class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
+                Ingresar al Sistema
+            </button>
+
+            <p id="sinRegistro" class="text-center text-sm text-slate-500">
+                ¿No tienes una cuenta? Pídesela al administrador.
+            </p>
+            <p id="conRegistro" class="hidden text-center text-sm text-slate-500">
+                ¿No tienes una cuenta?
+                <button type="button" onclick="mostrarVista('registro')" class="font-medium text-indigo-600 hover:text-indigo-800 hover:underline">Crear cuenta</button>
+            </p>
+        </form>
+
+        <!-- ============================== VISTA: CREAR CUENTA ============================== -->
+        <form id="registroForm" class="space-y-4 hidden">
+            <!-- Nombre -->
+            <div>
+                <label for="regNombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre Completo</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="user" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    <input type="text" id="regNombre" required maxlength="100" autocomplete="name"
+                        class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        placeholder="Ej. Juan Pérez">
+                </div>
+            </div>
+
+            <!-- Correo -->
+            <div>
+                <label for="regEmail" class="block text-sm font-medium text-slate-700 mb-1">Correo Electrónico</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="mail" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    <input type="email" id="regEmail" required maxlength="150" autocomplete="email"
+                        class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        placeholder="tu@empresa.com">
+                </div>
+            </div>
+
+            <!-- Contraseña -->
+            <div>
+                <label for="regPassword" class="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="lock" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    <input type="password" id="regPassword" required minlength="8" maxlength="72" autocomplete="new-password"
+                        class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        placeholder="Mínimo 8 caracteres">
+                </div>
+            </div>
+
+            <!-- Confirmar contraseña -->
+            <div>
+                <label for="regConfirmar" class="block text-sm font-medium text-slate-700 mb-1">Confirmar Contraseña</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-slate-400"></i>
+                    </div>
+                    <input type="password" id="regConfirmar" required minlength="8" maxlength="72" autocomplete="new-password"
+                        class="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm"
+                        placeholder="Repite tu contraseña">
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400">La cuenta se crea con el rol <span class="font-medium text-slate-500">Vendedor</span>. Para tener una cuenta de administrador, pídesela a un administrador.</p>
+
+            <!-- Botón Crear cuenta -->
+            <button type="submit"
+                class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
+                Crear Cuenta
+            </button>
+
+            <p class="text-center text-sm text-slate-500">
+                ¿Ya tienes una cuenta?
+                <button type="button" onclick="mostrarVista('login')" class="font-medium text-indigo-600 hover:text-indigo-800 hover:underline">Iniciar sesión</button>
+            </p>
+        </form>
+
+        <p class="mt-6 text-center text-xs text-slate-400">
+            &copy; 2026 Analisis del Negocio. Todos los derechos reservados.
+        </p>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Si ya hay una sesión abierta, ir directo al dashboard.
+        if (sessionStorage.getItem('token')) {
+            BI.irA('index.html');
+        }
+
+        const loginForm = document.getElementById('loginForm');
+        const registroForm = document.getElementById('registroForm');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+
+        const VISTAS = {
+            login: { titulo: 'Bienvenido de nuevo', subtitulo: 'Ingresa a tu cuenta para ver tus métricas' },
+            registro: { titulo: 'Crea tu cuenta', subtitulo: 'Regístrate para acceder al sistema' },
+        };
+
+        function mostrarError(texto) {
+            errorText.textContent = texto;
+            errorMessage.classList.remove('hidden');
+        }
+
+        function ocultarError() {
+            errorMessage.classList.add('hidden');
+        }
+
+        // Alterna entre "Iniciar sesión" y "Crear cuenta". Con #registro en la
+        // URL (login.html#registro) se abre directamente el formulario de registro.
+        function mostrarVista(vista) {
+            ocultarError();
+            loginForm.classList.toggle('hidden', vista !== 'login');
+            registroForm.classList.toggle('hidden', vista !== 'registro');
+            document.getElementById('titulo').textContent = VISTAS[vista].titulo;
+            document.getElementById('subtitulo').textContent = VISTAS[vista].subtitulo;
+            history.replaceState(null, '', vista === 'registro' ? '#registro' : location.pathname);
+            (vista === 'registro' ? document.getElementById('regNombre') : document.getElementById('email')).focus();
+        }
+
+        // Ejecuta el envío de un formulario con el botón deshabilitado y, si
+        // todo sale bien, guarda la sesión y entra al dashboard.
+        async function enviar(formulario, textoOcupado, ruta, datos) {
+            const boton = formulario.querySelector('button[type="submit"]');
+            const textoOriginal = boton.textContent;
+            boton.disabled = true;
+            boton.textContent = textoOcupado;
+            try {
+                const respuesta = await BI.api(ruta, { metodo: 'POST', datos });
+                BI.guardarSesion(respuesta.token, respuesta.usuario);
+                BI.irA('index.html');
+            } catch (error) {
+                mostrarError(error.message);
+                boton.disabled = false;
+                boton.textContent = textoOriginal;
+            }
+        }
+
+        // ------------------------------------------------------------ Login
+        loginForm.addEventListener('submit', function (e) {
+            e.preventDefault(); // Evita que la página se recargue
+            ocultarError();
+
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            if (email === '' || password === '') {
+                mostrarError('Por favor, ingresa tu correo y contraseña.');
+                return;
+            }
+            // Valida las credenciales contra la tabla usuarios (hash bcrypt).
+            enviar(loginForm, 'Verificando…', '/autenticacion/iniciar-sesion', { email, contrasena: password });
+        });
+
+        // --------------------------------------------------------- Registro
+        registroForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            ocultarError();
+
+            const nombre = document.getElementById('regNombre').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const contrasena = document.getElementById('regPassword').value;
+            const confirmacion = document.getElementById('regConfirmar').value;
+
+            if (!nombre) {
+                mostrarError('Ingresa tu nombre.');
+                return;
+            }
+            if (contrasena.length < 8) {
+                mostrarError('La contraseña debe tener al menos 8 caracteres.');
+                return;
+            }
+            if (contrasena !== confirmacion) {
+                mostrarError('Las contraseñas no coinciden.');
+                return;
+            }
+            enviar(registroForm, 'Creando cuenta…', '/autenticacion/registro', { nombre, email, contrasena });
+        });
+
+        // «Crear cuenta» solo se ofrece si el servidor lo permite. Si no responde,
+        // se deja oculto (el servidor rechaza el registro de todos modos).
+        BI.api('/autenticacion/registro').then(({ habilitado }) => {
+            if (!habilitado) return;
+            document.getElementById('sinRegistro').classList.add('hidden');
+            document.getElementById('conRegistro').classList.remove('hidden');
+            if (location.hash === '#registro') mostrarVista('registro');
+            window.addEventListener('hashchange', () => mostrarVista(location.hash === '#registro' ? 'registro' : 'login'));
+        }).catch(() => {});
+    </script>
+</body>
+</html>

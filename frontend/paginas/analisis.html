@@ -1,0 +1,230 @@
+<!-- frontend/paginas/analisis.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis - Business BI</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- Tus estilos personalizados -->
+    <link rel="stylesheet" href="../estilos/style.css">
+    
+    <!-- Iconos (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+    <!-- Sesión, llamadas a la API y utilidades compartidas -->
+    <script src="../scripts/api.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR (Menú Lateral) -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between h-full hidden md:flex">
+        <div>
+            <!-- Logo -->
+            <div class="h-16 flex items-center px-6 text-white font-bold text-xl gap-3 border-b border-slate-800">
+                <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
+                    <i data-lucide="pie-chart" class="w-5 h-5 text-white"></i>
+                </div>
+                Business BI
+            </div>
+
+            <!-- Navegación -->
+            <nav class="p-4 space-y-1 mt-4">
+                <p class="px-3 text-xs font-semibold text-slate-500 mb-2 uppercase tracking-wider">Principal</p>
+                <!-- Dashboard: Nota cómo la ruta ahora sube un nivel (../) para llegar al index -->
+                <a href="../index.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    Dashboard
+                </a>
+                <!-- Análisis: Activo (color índigo) -->
+                <a href="#" class="flex items-center gap-3 px-3 py-2.5 bg-indigo-600 text-white rounded-lg transition-colors">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    Análisis
+                </a>
+                <a href="./clientes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    Clientes
+                </a>
+                <a href="./ventas.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                    Ventas
+                </a>
+                <a href="./inventario.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="package" class="w-5 h-5"></i>
+                    Inventario
+                </a>
+
+                <p class="px-3 text-xs font-semibold text-slate-500 mt-6 mb-2 uppercase tracking-wider">Gestión</p>
+                <a href="./reportes.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    Reportes
+                </a>
+                <a href="./config.html" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    Configuración
+                </a>
+                <a href="./respaldo.html" data-solo-admin hidden class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800 hover:text-white rounded-lg transition-colors">
+                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                    Copia de seguridad
+                </a>
+            </nav>
+        </div>
+
+        <!-- Perfil de Usuario y Logout -->
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold">
+                        <span id="perfilIniciales">AD</span>
+                    </div>
+                    <div>
+                        <p id="perfilNombre" class="text-sm font-medium text-white">Admin</p>
+                        <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Header Superior -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
+            <div>
+                <h1 class="text-xl font-bold text-slate-800">Análisis de Ventas</h1>
+                <p class="text-xs text-slate-500">Identifica tendencias, productos top y la evolución de tus ingresos.</p>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button class="p-2 text-slate-400 hover:text-slate-600 relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Área de Scroll -->
+        <div class="flex-1 overflow-y-auto p-8 no-scrollbar">
+            
+            <!-- Filtros de Tiempo -->
+            <div class="flex items-center gap-1 mb-6 bg-white p-1.5 rounded-xl border border-slate-200 w-fit relative shadow-sm">
+                <!-- El indicador deslizante (Fondo azul) -->
+                <div id="slider-indicator" class="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.33%-4px)] bg-indigo-50 rounded-lg transition-all duration-300 ease-in-out"></div>
+                
+                <!-- Botones -->
+                <button onclick="cambiarFiltro('diario')" class="relative z-10 px-6 py-2 text-sm font-medium text-indigo-600 transition-colors duration-300" id="btn-diario">Diario</button>
+                <button onclick="cambiarFiltro('semanal')" class="relative z-10 px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors duration-300" id="btn-semanal">Semanal</button>
+                <button onclick="cambiarFiltro('mensual')" class="relative z-10 px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors duration-300" id="btn-mensual">Mensual</button>
+            </div>
+
+            <!-- Tarjetas de Métricas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="trending-up" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Ventas del Periodo</p>
+                    <h2 id="kpiVentas" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="award" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Producto Más Vendido</p>
+                    <h2 id="kpiTop" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i data-lucide="package" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Unidades Vendidas</p>
+                    <h2 id="kpiUnidades" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-2 bg-orange-50 text-orange-600 rounded-lg"><i data-lucide="receipt" class="w-5 h-5"></i></div>
+                    </div>
+                    <p class="text-sm text-slate-500 font-medium">Ticket Promedio</p>
+                    <h2 id="kpiTicket" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                </div>
+            </div>
+
+            <!-- Ganancia: solo para el administrador -->
+            <div id="bloqueGanancia" class="hidden mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+                        </div>
+                        <p class="text-sm text-slate-500 font-medium">Ganancia Bruta (ventas − costo)</p>
+                        <h2 id="kpiGanancia" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="percent" class="w-5 h-5"></i></div>
+                        </div>
+                        <p class="text-sm text-slate-500 font-medium">Margen sobre Ventas</p>
+                        <h2 id="kpiMargen" class="text-2xl font-bold text-slate-400 mt-1 truncate">---</h2>
+                    </div>
+                </div>
+                <p id="avisoCosto" class="hidden mt-3 px-4 py-3 rounded-xl border text-sm bg-amber-50 border-amber-200 text-amber-800"></p>
+            </div>
+
+            <!-- Gráfico Comparativo -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-3">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Evolución de Ingresos</h3>
+                            <p id="subtituloSerie" class="text-xs text-slate-500 mt-1">Ingresos por día, últimos 30 días.</p>
+                        </div>
+                        <div class="flex gap-4 text-xs">
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Ingresos</span>
+                            <span id="leyendaGanancia" class="hidden items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span> Ganancia</span>
+                        </div>
+                    </div>
+                    <div id="graficoIngresos" class="h-72 relative rounded-xl"></div>
+                </div>
+            </div>
+
+            <!-- Tabla de Productos Más Vendidos -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                    <div>
+                        <h3 class="font-bold text-slate-800">Top Productos Más Vendidos</h3>
+                        <p class="text-xs text-slate-500 mt-1">Ranking por unidades vendidas en el periodo seleccionado.</p>
+                    </div>
+                    <button id="btnExportar" class="flex items-center gap-2 text-sm text-indigo-600 font-medium hover:text-indigo-800 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        Exportar
+                    </button>
+                </div>
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-slate-500">
+                        <tr>
+                            <th class="px-6 py-3 font-medium">Producto</th>
+                            <th class="px-6 py-3 font-medium">Categoría</th>
+                            <th class="px-6 py-3 font-medium">Unidades Vendidas</th>
+                            <th class="px-6 py-3 font-medium text-right">Ingresos Generados</th>
+                            <th id="columnaGanancia" class="hidden px-6 py-3 font-medium text-right">Ganancia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaTop" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Lógica de la página -->
+    <script src="../scripts/analisis.js"></script>
+</body>
+</html>
