@@ -220,31 +220,47 @@
         </div>
     </main>
 
-    <!-- MODAL: Nueva Venta (Oculto por defecto) -->
-    <div id="modalVenta" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
-            
-            <!-- Cabecera del Modal -->
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="font-bold text-slate-800">Registrar Nueva Venta</h3>
-                <button onclick="cerrarModalVenta()" class="text-slate-400 hover:text-slate-600 transition">
+    <!-- MODAL: Nueva Venta, en dos pasos: 1. productos, 2. pago -->
+    <div id="modalVenta" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6">
+        <div role="dialog" aria-modal="true" aria-labelledby="tituloVenta" class="bg-white rounded-2xl shadow-xl w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
+
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="tituloVenta" class="font-bold text-slate-800 text-lg">Elige los productos</h3>
+                    <p id="pasoVenta" class="text-sm text-slate-500">Paso 1 de 2</p>
+                </div>
+                <button type="button" onclick="cerrarModalVenta()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <!-- Cuerpo del Modal -->
-            <div class="p-6 max-h-[70vh] overflow-y-auto">
-                <form id="formVenta" class="space-y-4">
-                    <div class="grid grid-cols-2 gap-4">
+            <form id="formVenta" class="flex-1 min-h-0">
+                <!-- Paso 1: catálogo y productos elegidos -->
+                <div data-paso="1" class="h-full overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[1fr_24rem]">
+                    <div class="p-6 flex flex-col lg:min-h-0">
+                        <label for="ventaProducto" class="sr-only">Buscar producto</label>
+                        <input id="ventaProducto" type="search" autocomplete="off" placeholder="Buscar por nombre o escanear código..." class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                        <p id="ventaStock" class="text-sm text-slate-500 my-2 min-h-5 shrink-0" aria-live="polite"></p>
+                        <div id="ventaResultados" class="max-h-[45vh] lg:max-h-none lg:flex-1 lg:min-h-0 overflow-y-auto content-start grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 p-1"></div>
+                    </div>
+                    <div class="border-t lg:border-t-0 lg:border-l border-slate-100 bg-slate-50 flex flex-col lg:min-h-0">
+                        <h4 class="px-6 pt-6 pb-3 font-bold text-slate-800 shrink-0">Productos elegidos</h4>
+                        <div id="ventaLineas" class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto px-6 pb-6 space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- Paso 2: cliente, pago y total -->
+                <div data-paso="2" hidden class="h-full overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[1fr_24rem]">
+                    <div class="p-6 space-y-5 lg:overflow-y-auto">
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Cliente</label>
-                            <select id="ventaCliente" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                            <label for="ventaCliente" class="block text-sm font-medium text-slate-700 mb-1">Cliente</label>
+                            <select id="ventaCliente" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
                                 <option value="">Público general (sin cliente)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Método de Pago</label>
-                            <select id="ventaMetodo" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                            <label for="ventaMetodo" class="block text-sm font-medium text-slate-700 mb-1">Método de pago</label>
+                            <select id="ventaMetodo" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
                                 <option value="efectivo">Efectivo</option>
                                 <option value="tarjeta">Tarjeta de Crédito/Débito</option>
                                 <option value="transferencia">Transferencia</option>
@@ -252,37 +268,34 @@
                                 <option value="credito">Crédito (paga después)</option>
                             </select>
                         </div>
+                        <!-- Indicaciones según el método de pago; lo completa ventas.js -->
+                        <div id="avisoPago" class="hidden" aria-live="polite"></div>
                     </div>
-
-                    <!-- Indicaciones según el método de pago (POS o QR de Yape/Plin); lo completa ventas.js -->
-                    <div id="avisoPago" class="hidden" aria-live="polite"></div>
-                    <div>
-                        <label for="ventaProducto" class="block text-sm font-medium text-slate-700 mb-1">Elige los productos</label>
-                        <input id="ventaProducto" type="text" autocomplete="off" placeholder="Buscar por nombre o escanear código (opcional)..."
-                            class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm">
-                        <div id="ventaResultados" class="mt-2 max-h-56 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100"></div>
-                        <p id="ventaStock" class="text-xs text-slate-500 mt-1" aria-live="polite"></p>
-                    </div>
-
-                    <div class="border border-slate-200 rounded-xl overflow-hidden">
-                        <div id="ventaLineas" class="divide-y divide-slate-100"></div>
-                        <div class="flex items-center justify-between px-4 py-3 border-t border-slate-200">
+                    <div class="border-t lg:border-t-0 lg:border-l border-slate-100 bg-slate-50 p-6 lg:overflow-y-auto">
+                        <h4 class="font-bold text-slate-800 mb-3">Resumen de la venta</h4>
+                        <ul id="ventaResumen" class="divide-y divide-slate-200 text-sm"></ul>
+                        <div class="flex items-center justify-between py-4 border-t border-slate-200">
                             <label for="ventaDescuento" class="text-sm text-slate-600">Descuento (S/)</label>
                             <input id="ventaDescuento" type="number" min="0" step="0.01" placeholder="0.00"
-                                class="w-28 px-2 py-1.5 border border-slate-200 rounded-lg text-right text-sm outline-none focus:ring-2 focus:ring-indigo-500">
-                        </div>
-                        <div class="flex items-center justify-between px-4 py-3 bg-slate-50 border-t border-slate-200">
-                            <span class="text-sm font-medium text-slate-600">Total</span>
-                            <span id="ventaTotal" class="text-lg font-bold text-slate-800" aria-live="polite">S/ 0.00</span>
+                                class="w-32 px-3 py-2 border border-slate-200 rounded-lg text-right text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
 
-            <!-- Footer del Modal -->
-            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button onclick="cerrarModalVenta()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
-                <button id="btnGuardarVenta" onclick="guardarVenta()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar Venta</button>
+            <div class="px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div>
+                    <p id="ventaUnidades" class="text-xs text-slate-500"></p>
+                    <p class="text-2xl font-bold text-slate-800"><span class="text-sm font-medium text-slate-600">Total</span> <span id="ventaTotal" aria-live="polite">S/ 0.00</span></p>
+                </div>
+                <div data-paso="1" class="flex gap-3">
+                    <button type="button" onclick="cerrarModalVenta()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                    <button type="button" id="btnContinuar" onclick="continuarAlPago()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Continuar al pago</button>
+                </div>
+                <div data-paso="2" hidden class="flex gap-3">
+                    <button type="button" onclick="mostrarPaso(1)" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
+                    <button type="button" id="btnGuardarVenta" onclick="guardarVenta()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar venta</button>
+                </div>
             </div>
         </div>
     </div>

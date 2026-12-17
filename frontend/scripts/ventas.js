@@ -156,7 +156,33 @@ const MAXIMO_RESULTADOS = 100;
 let carrito = []; // [{ producto, cantidad }]
 let productosCargados = false;
 
+// La venta se registra en dos pasos: 1. productos, 2. pago.
+function mostrarPaso(paso) {
+    document.querySelectorAll('#modalVenta [data-paso]').forEach((el) => {
+        el.hidden = el.dataset.paso !== String(paso);
+    });
+    document.getElementById('tituloVenta').textContent = paso === 1 ? 'Elige los productos' : 'Cliente y pago';
+    document.getElementById('pasoVenta').textContent = `Paso ${paso} de 2`;
+}
+
+function continuarAlPago() {
+    if (!carritoValido()) return;
+    document.getElementById('ventaResumen').innerHTML = carrito.map((l) => `
+        <li class="py-2.5 flex justify-between gap-3">
+            <span class="text-slate-700">${l.cantidad} × ${BI.escapar(l.producto.nombre)}</span>
+            <span class="font-medium text-slate-800 whitespace-nowrap">${BI.moneda(centimos(l) / 100)}</span>
+        </li>`).join('');
+    mostrarPaso(2);
+    selectCliente.focus();
+}
+
+// En el celular no se enfoca el buscador: abriría el teclado y taparía la lista.
+function enfocarBuscador() {
+    if (matchMedia('(pointer: fine)').matches) inputProducto.focus();
+}
+
 async function abrirModalVenta() {
+    mostrarPaso(1);
     modal.abrir();
     qrYapePlin = null;
     carrito = [];
@@ -178,7 +204,7 @@ async function abrirModalVenta() {
         productosCargados = true;
         textoStock.textContent = '';
         buscarProductos();
-        inputProducto.focus();
+        enfocarBuscador();
     } catch (error) {
         textoStock.textContent = BI.mensajeCarga(error).titulo;
     }
@@ -291,13 +317,25 @@ function buscarProductos() {
     }
     listaResultados.innerHTML = encontrados.slice(0, MAXIMO_RESULTADOS).map((p) => `
         <button type="button" data-agregar="${p.id}" ${p.stock === 0 ? 'disabled' : ''}
-            class="w-full px-3 py-2 flex items-center justify-between gap-3 text-left text-sm hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed">
-            <span class="min-w-0">
-                <span class="block font-medium text-slate-800 truncate">${BI.escapar(p.nombre)}</span>
-                <span class="block text-xs text-slate-500">${BI.escapar(p.sku)} · ${p.stock === 0 ? 'Agotado' : `${BI.numero(p.stock)} disponibles`}</span>
+            class="p-4 flex flex-col text-left bg-white border border-slate-200 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="font-medium text-slate-800">${BI.escapar(p.nombre)}</span>
+            <span class="text-xs text-slate-500 mt-0.5">${BI.escapar(p.sku)} · ${p.stock === 0 ? 'Agotado' : `Quedan ${BI.numero(p.stock)}`}</span>
+            <span class="w-full mt-auto pt-3 flex items-center justify-between gap-2">
+                <span class="text-lg font-bold text-slate-800">${BI.moneda(p.precio)}</span>
+                <span data-elegidos class="hidden px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-600 text-white"></span>
             </span>
-            <span class="font-medium text-slate-700 whitespace-nowrap">${BI.moneda(p.precio)}</span>
-        </button>`).join('') + (aviso ? `<p class="px-3 py-2 text-sm text-slate-500">${aviso}</p>` : '');
+        </button>`).join('') + (aviso ? `<p class="col-span-full px-1 py-2 text-sm text-slate-500">${aviso}</p>` : '');
+    marcarElegidos();
+}
+
+// Muestra en cada tarjeta cuántas unidades ya están en la venta.
+function marcarElegidos() {
+    listaResultados.querySelectorAll('[data-agregar]').forEach((tarjeta) => {
+        const cantidad = carrito.find((l) => l.producto.id === tarjeta.dataset.agregar)?.cantidad;
+        const marca = tarjeta.querySelector('[data-elegidos]');
+        marca.classList.toggle('hidden', !cantidad);
+        marca.textContent = `${cantidad} en la venta`;
+    });
 }
 
 function agregarProducto(producto) {
@@ -313,9 +351,12 @@ function agregarProducto(producto) {
         textoStock.textContent = `Agregado: ${producto.nombre}`;
         pintarCarrito();
     }
-    inputProducto.value = '';
-    buscarProductos();
-    inputProducto.focus();
+    // Sin búsqueda no se redibuja la lista, para no perder el lugar.
+    if (inputProducto.value) {
+        inputProducto.value = '';
+        buscarProductos();
+    }
+    enfocarBuscador();
 }
 
 // Se calcula en céntimos para no arrastrar errores de decimales.
@@ -327,19 +368,27 @@ const centimosDescuento = () => Math.round(Number(inputDescuento.value) * 100);
 
 function pintarCarrito() {
     listaLineas.innerHTML = carrito.map((l) => `
-        <div data-linea="${l.producto.id}" class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 text-sm">
-            <div class="basis-full sm:basis-0 grow min-w-0">
-                <p class="font-medium text-slate-800 truncate">${BI.escapar(l.producto.nombre)}</p>
-                <p class="text-xs text-slate-500">${BI.moneda(l.producto.precio)} c/u · stock ${BI.numero(l.producto.stock)}</p>
+        <div data-linea="${l.producto.id}" class="p-4 bg-white border border-slate-200 rounded-xl text-sm">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="font-medium text-slate-800">${BI.escapar(l.producto.nombre)}</p>
+                    <p class="text-xs text-slate-500">${BI.moneda(l.producto.precio)} cada uno · quedan ${BI.numero(l.producto.stock)}</p>
+                </div>
+                <button type="button" data-quitar aria-label="Quitar ${BI.escapar(l.producto.nombre)}" title="Quitar"
+                    class="p-1.5 -mt-1 -mr-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </div>
-            <input type="number" min="1" max="${l.producto.stock}" step="1" value="${l.cantidad}"
-                aria-label="Cantidad de ${BI.escapar(l.producto.nombre)}"
-                class="w-20 px-2 py-1.5 border border-slate-200 rounded-lg text-center outline-none focus:ring-2 focus:ring-indigo-500">
-            <span data-subtotal class="ml-auto w-24 text-right font-medium text-slate-800"></span>
-            <button type="button" data-quitar aria-label="Quitar ${BI.escapar(l.producto.nombre)}" title="Quitar"
-                class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i></button>
-        </div>`).join('') || '<p class="px-4 py-6 text-center text-sm text-slate-500">Aún no agregaste productos.</p>';
+            <div class="flex items-center justify-between mt-3">
+                <div class="flex items-center gap-1">
+                    <button type="button" data-cambio="-1" aria-label="Quitar una unidad" class="w-9 h-9 border border-slate-200 rounded-lg text-lg text-slate-600 hover:bg-slate-100">−</button>
+                    <input type="number" min="1" max="${l.producto.stock}" step="1" value="${l.cantidad}"
+                        aria-label="Cantidad de ${BI.escapar(l.producto.nombre)}"
+                        class="w-16 h-9 border border-slate-200 rounded-lg text-center outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button type="button" data-cambio="1" aria-label="Agregar una unidad" class="w-9 h-9 border border-slate-200 rounded-lg text-lg text-slate-600 hover:bg-slate-100">+</button>
+                </div>
+                <span data-subtotal class="text-base font-bold text-slate-800"></span>
+            </div>
+        </div>`).join('') || '<p class="py-8 text-center text-sm text-slate-500">Pulsa un producto de la lista para agregarlo.</p>';
     actualizarTotales();
     BI.refrescarIconos();
 }
@@ -354,22 +403,25 @@ function actualizarTotales() {
         campo.classList.toggle('border-rose-400', !valida);
         campo.classList.toggle('text-rose-600', !valida);
     }
+    const unidades = carrito.reduce((suma, l) => suma + (l.cantidad || 0), 0);
+    document.getElementById('ventaUnidades').textContent = unidades === 1 ? '1 unidad' : `${BI.numero(unidades)} unidades`;
+    document.getElementById('btnContinuar').disabled = !carrito.length;
+    marcarElegidos();
     const aPagar = subtotalCarrito() - centimosDescuento();
     inputDescuento.classList.toggle('border-rose-400', aPagar < 0);
     textoTotal.textContent = BI.moneda(Math.max(aPagar, 0) / 100);
 }
 
-async function guardarVenta() {
-    if (!carrito.length) {
-        alert('Agrega al menos un producto.');
-        return;
-    }
+function carritoValido() {
     const invalida = carrito.find((l) => !cantidadValida(l));
     if (invalida) {
         alert(`Revisa la cantidad de «${invalida.producto.nombre}»: debe ser un número entero entre 1 y ${invalida.producto.stock}.`);
-        return;
     }
+    return carrito.length > 0 && !invalida;
+}
 
+async function guardarVenta() {
+    if (!carritoValido()) return;
     if (centimosDescuento() < 0 || centimosDescuento() > subtotalCarrito()) {
         alert('El descuento debe estar entre 0 y el importe de la venta.');
         return;
@@ -416,6 +468,15 @@ listaLineas.addEventListener('input', (evento) => {
     actualizarTotales();
 });
 listaLineas.addEventListener('click', (evento) => {
+    const cambio = Number(evento.target.closest('[data-cambio]')?.dataset.cambio);
+    if (cambio) {
+        const fila = evento.target.closest('[data-linea]');
+        const linea = carrito.find((l) => l.producto.id === fila.dataset.linea);
+        linea.cantidad = Math.min(Math.max((linea.cantidad || 0) + cambio, 1), linea.producto.stock);
+        fila.querySelector('input').value = linea.cantidad;
+        actualizarTotales();
+        return;
+    }
     if (!evento.target.closest('[data-quitar]')) return;
     const id = evento.target.closest('[data-linea]').dataset.linea;
     carrito = carrito.filter((l) => l.producto.id !== id);
