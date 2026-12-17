@@ -121,11 +121,11 @@ async function exportarVentas() {
     try {
         filas = await BI.apiTodo('/ventas', filtrosActuales());
     } catch (error) {
-        alert(`No se pudo exportar.\n\n${error.message}`);
+        BI.avisar(`No se pudo exportar.\n\n${error.message}`);
         return;
     }
     if (!filas.length) {
-        alert('No hay ventas para exportar.');
+        BI.avisar('No hay ventas para exportar.');
         return;
     }
     BI.descargarCsv(`ventas_${BI.hoy()}.csv`, [
@@ -404,7 +404,7 @@ function actualizarTotales() {
 function carritoValido() {
     const invalida = carrito.find((l) => !cantidadValida(l));
     if (invalida) {
-        alert(`Revisa la cantidad de «${invalida.producto.nombre}»: debe ser un número entero entre 1 y ${invalida.producto.stock}.`);
+        BI.avisar(`Revisa la cantidad de «${invalida.producto.nombre}»: debe ser un número entero entre 1 y ${invalida.producto.stock}.`);
     }
     return carrito.length > 0 && !invalida;
 }
@@ -412,11 +412,11 @@ function carritoValido() {
 async function guardarVenta() {
     if (!carritoValido()) return;
     if (centimosDescuento() < 0 || centimosDescuento() > subtotalCarrito()) {
-        alert('El descuento debe estar entre 0 y el importe de la venta.');
+        BI.avisar('El descuento debe estar entre 0 y el importe de la venta.');
         return;
     }
     if (selectMetodo.value === 'credito' && !selectCliente.value) {
-        alert('Para vender al crédito elige el cliente que queda debiendo.');
+        BI.avisar('Para vender al crédito elige el cliente que queda debiendo.');
         return;
     }
 
@@ -433,7 +433,7 @@ async function guardarVenta() {
         cerrarModalVenta();
         await ventaCambiada(venta); // Muestra el ticket.
     } catch (error) {
-        alert(`No se pudo registrar la venta.\n\n${error.message}`);
+        BI.avisar(`No se pudo registrar la venta.\n\n${error.message}`);
     }
 }
 

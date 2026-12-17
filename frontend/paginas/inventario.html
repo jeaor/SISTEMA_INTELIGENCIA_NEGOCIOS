@@ -204,69 +204,93 @@
         </div>
     </main>
 
-    <!-- MODAL: Agregar Producto (Oculto por defecto) -->
-    <div id="modalProducto" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
-            
-            <!-- Cabecera del Modal -->
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="font-bold text-slate-800">Agregar Nuevo Producto</h3>
-                <button onclick="cerrarModalProducto()" class="text-slate-400 hover:text-slate-600 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+    <!-- MODAL: Agregar Producto, en dos pasos: 1. datos, 2. precio y stock -->
+    <div id="modalProducto" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6">
+        <div role="dialog" aria-modal="true" aria-labelledby="tituloProducto" class="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="tituloProducto" data-titulo class="font-bold text-slate-800 text-lg">Datos del producto</h3>
+                    <p data-numero-paso class="text-sm text-slate-500">Paso 1 de 2</p>
+                </div>
+                <button type="button" onclick="cerrarModalProducto()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
-            <!-- Cuerpo del Modal -->
-            <div class="p-6">
-                <form id="formProducto" class="space-y-4">
-                    <div class="grid grid-cols-2 gap-4">
+            <div class="flex-1 min-h-0 overflow-y-auto lg:grid lg:grid-cols-[1fr_20rem]">
+                <form id="formProducto" class="p-6 lg:min-h-96">
+                    <div data-paso="1" class="space-y-5">
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">SKU / Código</label>
-                            <input id="prodSku" type="text" required maxlength="50" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm uppercase" placeholder="Ej. PROD-001">
+                            <label for="prodNombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre del producto</label>
+                            <input id="prodNombre" type="text" required maxlength="150" placeholder="Ej. Agua Mineral 600ml" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="prodSku" class="block text-sm font-medium text-slate-700 mb-1">SKU / Código</label>
+                                <input id="prodSku" type="text" required maxlength="50" placeholder="Ej. BEB-001" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white uppercase">
+                                <p class="text-xs text-slate-500 mt-1">Puedes escanear el código de barras. Después no se puede cambiar.</p>
+                            </div>
+                            <div>
+                                <label for="prodCategoria" class="block text-sm font-medium text-slate-700 mb-1">Categoría</label>
+                                <select id="prodCategoria" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                                    <option value="">Sin categoría</option>
+                                </select>
+                                <button type="button" onclick="abrirModalCategoria()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 mt-1">Crear una categoría nueva</button>
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Categoría</label>
-                            <select id="prodCategoria" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
-                                <option value="">Sin categoría</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Nombre del Producto</label>
-                        <input id="prodNombre" type="text" required maxlength="150" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" placeholder="Ej. Agua Mineral 600ml">
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Precio Unitario (S/)</label>
-                            <input id="prodPrecio" type="number" step="0.01" min="0.01" required class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" placeholder="0.00">
-                        </div>
-                        <div id="campoCosto" class="hidden">
-                            <label for="prodCosto" class="block text-sm font-medium text-slate-700 mb-1">Costo Unitario (S/)</label>
-                            <input id="prodCosto" type="number" step="0.01" min="0" placeholder="Opcional" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Stock Inicial</label>
-                            <input id="prodStock" type="number" step="1" min="0" required class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" placeholder="Ej. 50">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Stock Mínimo (alerta)</label>
-                            <input id="prodStockMinimo" type="number" min="0" step="1" value="5" required class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm">
+                            <label for="prodDescripcion" class="block text-sm font-medium text-slate-700 mb-1">Descripción (opcional)</label>
+                            <textarea id="prodDescripcion" rows="3" placeholder="Breve descripción del producto..." class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white resize-none"></textarea>
                         </div>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Descripción (Opcional)</label>
-                        <textarea id="prodDescripcion" rows="2" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm resize-none" placeholder="Breve descripción del producto..."></textarea>
+                    <div data-paso="2" hidden class="space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="prodPrecio" class="block text-sm font-medium text-slate-700 mb-1">Precio de venta (S/)</label>
+                                <input id="prodPrecio" type="number" step="0.01" min="0.01" required placeholder="0.00" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                            </div>
+                            <div id="campoCosto" class="hidden">
+                                <label for="prodCosto" class="block text-sm font-medium text-slate-700 mb-1">Costo (S/, opcional)</label>
+                                <input id="prodCosto" type="number" step="0.01" min="0" placeholder="0.00" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                                <p class="text-xs text-slate-500 mt-1">Lo que te cuesta a ti. Sirve para calcular tu ganancia.</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label for="prodStock" class="block text-sm font-medium text-slate-700 mb-1">Stock inicial</label>
+                                <input id="prodStock" type="number" step="1" min="0" required placeholder="Ej. 50" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                                <p class="text-xs text-slate-500 mt-1">Cuántas unidades tienes hoy. Escribe 0 si aún no llegan.</p>
+                            </div>
+                            <div>
+                                <label for="prodStockMinimo" class="block text-sm font-medium text-slate-700 mb-1">Stock mínimo</label>
+                                <input id="prodStockMinimo" type="number" min="0" step="1" value="5" required class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                                <p class="text-xs text-slate-500 mt-1">Te avisamos cuando queden estas unidades o menos.</p>
+                            </div>
+                        </div>
                     </div>
                 </form>
+
+                <!-- Vista previa: se actualiza mientras se escribe -->
+                <div class="hidden lg:block border-l border-slate-100 bg-slate-50 p-6">
+                    <h4 class="font-bold text-slate-800 mb-1">Vista previa</h4>
+                    <p class="text-xs text-slate-500 mb-4">Así aparecerá al registrar una venta.</p>
+                    <div class="p-4 bg-white border border-slate-200 rounded-xl">
+                        <p id="previaNombre" class="font-medium text-slate-800 break-words"></p>
+                        <p id="previaSku" class="text-xs text-slate-500 mt-0.5 break-words"></p>
+                        <p id="previaPrecio" class="text-lg font-bold text-slate-800 mt-3"></p>
+                    </div>
+                    <p id="previaGanancia" class="text-sm text-slate-600 mt-4"></p>
+                </div>
             </div>
 
-            <!-- Footer del Modal -->
-            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button onclick="cerrarModalProducto()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
-                <button id="btnGuardarProducto" onclick="guardarProducto()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar Producto</button>
+            <div class="px-6 py-4 border-t border-slate-200 flex justify-end shrink-0">
+                <div data-paso="1" class="flex gap-3">
+                    <button type="button" onclick="cerrarModalProducto()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                    <button type="button" onclick="continuarProducto()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Continuar</button>
+                </div>
+                <div data-paso="2" hidden class="flex gap-3">
+                    <button type="button" onclick="pasoProducto(1)" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
+                    <button type="button" id="btnGuardarProducto" onclick="guardarProducto()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar producto</button>
+                </div>
             </div>
         </div>
     </div>

@@ -181,7 +181,7 @@ async function guardarStock() {
         cerrarModalStock();
         await recargar();
     } catch (error) {
-        alert(`No se pudo mover el stock.\n\n${error.message}`);
+        BI.avisar(`No se pudo mover el stock.\n\n${error.message}`);
     }
 }
 
@@ -278,7 +278,7 @@ async function guardarEdicion() {
         cerrarModalEditar();
         await recargar();
     } catch (error) {
-        alert(`No se pudo guardar el cambio.\n\n${error.message}`);
+        BI.avisar(`No se pudo guardar el cambio.\n\n${error.message}`);
     }
 }
 
@@ -288,12 +288,12 @@ document.getElementById('campoCosto').classList.toggle('hidden', !BI.esAdmin());
 
 async function eliminarProducto(id) {
     const producto = productosMostrados.find((p) => p.id === id);
-    if (!confirm(`¿Eliminar el producto «${producto.nombre}» (${producto.sku})?`)) return;
+    if (!await BI.confirmar(`¿Eliminar el producto «${producto.nombre}» (${producto.sku})?`)) return;
     try {
         await BI.api(`/productos/${id}`, { metodo: 'DELETE' });
         await recargar();
     } catch (error) {
-        alert(error.message);
+        BI.avisar(error.message);
     }
 }
 
@@ -302,11 +302,11 @@ async function exportarInventario() {
     try {
         filas = await BI.apiTodo('/productos', filtrosActuales());
     } catch (error) {
-        alert(`No se pudo exportar.\n\n${error.message}`);
+        BI.avisar(`No se pudo exportar.\n\n${error.message}`);
         return;
     }
     if (!filas.length) {
-        alert('No hay productos para exportar.');
+        BI.avisar('No hay productos para exportar.');
         return;
     }
     BI.descargarCsv(`inventario_${BI.hoy()}.csv`, [
@@ -324,12 +324,44 @@ async function exportarInventario() {
 // ------------------------------------------------------------ Nuevo producto
 
 const modal = BI.crearModal('modalProducto', 'formProducto');
-const abrirModalProducto = () => modal.abrir();
+const formProducto = document.getElementById('formProducto');
+const prodNombre = document.getElementById('prodNombre');
+const prodSku = document.getElementById('prodSku');
+const prodPrecio = document.getElementById('prodPrecio');
+const prodCosto = document.getElementById('prodCosto');
+
+function pasoProducto(paso) {
+    BI.mostrarPaso('modalProducto', paso, paso === 1 ? 'Datos del producto' : 'Precio y stock');
+    BI.enfocarConTeclado(paso === 1 ? prodNombre : prodPrecio);
+}
+
+function abrirModalProducto() {
+    modal.abrir();
+    pasoProducto(1);
+    pintarPrevia();
+}
+
+// El navegador señala el primer dato que falte en el paso 1.
+function continuarProducto() {
+    if ([prodNombre, prodSku].every((campo) => campo.reportValidity())) pasoProducto(2);
+}
+
+function pintarPrevia() {
+    const poner = (id, texto) => { document.getElementById(id).textContent = texto; };
+    const precio = Number(prodPrecio.value);
+    const existencias = document.getElementById('prodStock').value;
+    poner('previaNombre', prodNombre.value.trim() || 'Nombre del producto');
+    poner('previaSku', `${prodSku.value.trim().toUpperCase() || 'CÓDIGO'}${existencias === '' ? '' : ` · Quedan ${BI.numero(existencias)}`}`);
+    poner('previaPrecio', BI.moneda(precio));
+    poner('previaGanancia', !BI.esAdmin() || !precio || prodCosto.value === ''
+        ? '' : `Ganancia: ${textoMargen(precio, Number(prodCosto.value))}`);
+}
+
+formProducto.addEventListener('input', pintarPrevia);
 const cerrarModalProducto = () => modal.cerrar();
 
 async function guardarProducto() {
-    const formulario = document.getElementById('formProducto');
-    if (!formulario.reportValidity()) return;
+    if (!formProducto.reportValidity()) return;
 
     const valor = (id) => document.getElementById(id).value.trim();
     const datos = {
@@ -346,9 +378,14 @@ async function guardarProducto() {
         await BI.conBotonOcupado(document.getElementById('btnGuardarProducto'),
             () => BI.api('/productos', { metodo: 'POST', datos }));
         cerrarModalProducto();
+        BI.avisar(`Producto agregado: ${datos.nombre}`, 'exito');
         await recargar();
     } catch (error) {
-        alert(`No se pudo guardar el producto.\n\n${error.message}`);
+        BI.avisar(`No se pudo guardar el producto.\n\n${error.message}`);
+        if (error.message.includes('SKU')) { // Código repetido: se corrige en el paso 1.
+            pasoProducto(1);
+            prodSku.select();
+        }
     }
 }
 

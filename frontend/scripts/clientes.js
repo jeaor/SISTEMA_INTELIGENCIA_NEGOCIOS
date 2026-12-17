@@ -93,12 +93,12 @@ async function recargar() {
 
 async function eliminarCliente(id) {
     const cliente = clientesMostrados.find((c) => c.id === id);
-    if (!confirm(`¿Eliminar al cliente «${cliente.nombre}»?`)) return;
+    if (!await BI.confirmar(`¿Eliminar al cliente «${cliente.nombre}»?`)) return;
     try {
         await BI.api(`/clientes/${id}`, { metodo: 'DELETE' });
         await recargar();
     } catch (error) {
-        alert(error.message);
+        BI.avisar(error.message);
     }
 }
 
@@ -107,11 +107,11 @@ async function exportarClientes() {
     try {
         filas = await BI.apiTodo('/clientes', filtrosActuales());
     } catch (error) {
-        alert(`No se pudo exportar.\n\n${error.message}`);
+        BI.avisar(`No se pudo exportar.\n\n${error.message}`);
         return;
     }
     if (!filas.length) {
-        alert('No hay clientes para exportar.');
+        BI.avisar('No hay clientes para exportar.');
         return;
     }
     BI.descargarCsv(`clientes_${BI.hoy()}.csv`, [
@@ -161,7 +161,7 @@ async function guardarCliente() {
         cerrarModalCliente();
         await recargar();
     } catch (error) {
-        alert(`No se pudo guardar el cliente.\n\n${error.message}`);
+        BI.avisar(`No se pudo guardar el cliente.\n\n${error.message}`);
     }
 }
 

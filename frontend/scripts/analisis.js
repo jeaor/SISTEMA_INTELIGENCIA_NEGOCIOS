@@ -141,7 +141,7 @@ function pintarRanking(productos) {
 
 function exportarRanking() {
     if (!datosActuales || !datosActuales.top_productos.length) {
-        alert('No hay datos para exportar en este periodo.');
+        BI.avisar('No hay datos para exportar en este periodo.');
         return;
     }
     BI.descargarCsv(`top_productos_${periodoActual}_${BI.hoy()}.csv`, [

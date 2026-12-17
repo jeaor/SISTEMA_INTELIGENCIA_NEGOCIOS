@@ -16,7 +16,7 @@ async function verVenta(venta) {
     try {
         negocio ??= await BI.api('/negocio');
     } catch (error) {
-        alert(BI.mensajeCarga(error).titulo);
+        BI.avisar(BI.mensajeCarga(error).titulo);
         return;
     }
     ventaAbierta = venta;

@@ -372,7 +372,7 @@
     // Ventana con un formulario corto. Cada campo: { nombre, etiqueta, tipo, valor,
     // opciones: [[valor, texto]], requerido, ayuda, atributos }. "enviar" recibe los
     // datos; si falla, el mensaje se muestra dentro y no se pierde lo escrito.
-    function formulario({ titulo, texto = '', campos, boton = 'Guardar', peligro = false, enviar, despues }) {
+    function formulario({ titulo, texto = '', campos, boton = 'Guardar', peligro = false, informativo = false, enviar, despues, alCancelar }) {
         const clase = 'block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white';
         const control = (c) => {
             const comunes = `id="campo_${c.nombre}" name="${c.nombre}" ${c.requerido ? 'required' : ''} ${c.atributos || ''}`;
@@ -388,7 +388,9 @@
             <form role="dialog" aria-modal="true" aria-labelledby="tituloFormulario" class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100"><h3 id="tituloFormulario" class="font-bold text-slate-800">${escapar(titulo)}</h3></div>
                 <div class="p-6 space-y-4 max-h-[65vh] overflow-y-auto">
-                    ${texto ? `<p class="text-sm text-slate-600">${escapar(texto)}</p>` : ''}
+                    ${!texto ? '' : informativo
+                        ? `<div class="flex gap-3 p-4 rounded-xl bg-indigo-50 text-indigo-900 text-sm"><i data-lucide="info" class="w-5 h-5 shrink-0 text-indigo-600"></i><p>${escapar(texto)}</p></div>`
+                        : `<p class="text-sm text-slate-600 whitespace-pre-line">${escapar(texto)}</p>`}
                     ${campos.map((c) => (c.tipo === 'checkbox'
                         ? `<label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="${c.nombre}" class="w-4 h-4">${escapar(c.etiqueta)}</label>`
                         : `<div><label for="campo_${c.nombre}" class="block text-sm font-medium text-slate-700 mb-1">${escapar(c.etiqueta)}</label>
@@ -402,11 +404,12 @@
             </form>`;
         const form = ventana.querySelector('form');
         const aviso = ventana.querySelector('[role="alert"]');
-        const alPulsarTecla = (e) => { if (e.key === 'Escape') cerrar(); };
         const cerrar = () => {
             document.removeEventListener('keydown', alPulsarTecla);
             ventana.remove();
         };
+        const cancelar = () => { cerrar(); alCancelar?.(); };
+        const alPulsarTecla = (e) => { if (e.key === 'Escape') cancelar(); };
         form.addEventListener('submit', async (evento) => {
             evento.preventDefault();
             const datos = Object.fromEntries(campos.map((c) => {
@@ -425,10 +428,54 @@
             cerrar();
             despues?.(resultado);
         });
-        ventana.querySelector('[data-cancelar]').addEventListener('click', cerrar);
+        ventana.querySelector('[data-cancelar]').addEventListener('click', cancelar);
         document.addEventListener('keydown', alPulsarTecla);
         document.body.append(ventana);
+        refrescarIconos();
         (form.querySelector('input, select') || form.querySelector('[data-cancelar]')).focus();
+    }
+
+    // Pregunta antes de una acción. El primer párrafo es el título.
+    function confirmar(mensaje, boton = 'Eliminar') {
+        const [titulo, ...resto] = mensaje.split('\n\n');
+        return new Promise((resolver) => {
+            formulario({
+                titulo, texto: resto.join('\n\n') || 'Esta acción no se puede deshacer.', campos: [], boton, peligro: true,
+                enviar: () => true, despues: resolver, alCancelar: () => resolver(false),
+            });
+        });
+    }
+
+    // Aviso que aparece arriba a la derecha y se cierra solo. El primer párrafo va
+    // resaltado. Tipos: 'atencion' (errores y datos por corregir) y 'exito'.
+    function avisar(mensaje, tipo = 'atencion') {
+        const exito = tipo === 'exito';
+        let zona = document.getElementById('zonaAvisos');
+        if (!zona) {
+            zona = document.createElement('div');
+            zona.id = 'zonaAvisos';
+            zona.className = 'fixed top-4 inset-x-4 sm:left-auto sm:w-96 z-[70] space-y-3';
+            document.body.append(zona);
+        }
+        // No se acumulan avisos iguales, y un éxito retira los errores anteriores.
+        [...zona.children].filter((a) => exito || a.dataset.mensaje === mensaje).forEach((a) => a.remove());
+        const [titulo, ...resto] = mensaje.split('\n\n');
+        const aviso = document.createElement('div');
+        aviso.dataset.mensaje = mensaje;
+        aviso.setAttribute('role', exito ? 'status' : 'alert');
+        aviso.className = 'flex items-start gap-3 p-4 bg-white rounded-xl border border-slate-200 shadow-xl text-sm';
+        aviso.innerHTML = `
+            <span class="p-2 rounded-lg shrink-0 ${exito ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">
+                <i data-lucide="${exito ? 'check' : 'info'}" class="w-5 h-5"></i></span>
+            <div class="flex-1 min-w-0 py-1">
+                <p class="font-medium text-slate-800">${escapar(titulo)}</p>
+                ${resto.length ? `<p class="mt-0.5 text-slate-600 whitespace-pre-line">${escapar(resto.join('\n'))}</p>` : ''}
+            </div>
+            <button type="button" aria-label="Cerrar aviso" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>`;
+        aviso.querySelector('button').addEventListener('click', () => aviso.remove());
+        zona.append(aviso);
+        refrescarIconos();
+        setTimeout(() => aviso.remove(), exito ? 5000 : 9000);
     }
 
     // Enlace para escribir por WhatsApp. Un celular peruano (9 dígitos) lleva el 51
@@ -611,6 +658,6 @@
         api, apiTodo, hoy, filaLimite, guardarSesion, obtenerUsuario, esAdmin, irA,
         moneda, numero, fecha, fechaCorta, metodoPago, escapar, insigniaEstado,
         filaEstado, panelEstado, prepararLienzo, ponerKpi, mensajeCarga,
-        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, mostrarPaso, enfocarConTeclado, formulario, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
+        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, mostrarPaso, enfocarConTeclado, formulario, confirmar, avisar, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
     };
 })();

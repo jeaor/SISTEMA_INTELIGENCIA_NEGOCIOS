@@ -11,6 +11,7 @@ const COLUMNAS = 6;
 const LIMITE = 200;
 
 let proveedores = [];
+let proveedoresCargados = false;
 let compras = [];
 let productos = [];
 let lineas = []; // [{ producto, cantidad, costo }]
@@ -21,6 +22,7 @@ async function cargarProveedores() {
     BI.filaEstado(tablaProveedores, 4, 'cargando');
     try {
         proveedores = await BI.api('/proveedores');
+        proveedoresCargados = true;
     } catch (error) {
         const { titulo, detalle } = BI.mensajeCarga(error);
         BI.filaEstado(tablaProveedores, 4, 'error', titulo, detalle);
@@ -43,7 +45,8 @@ async function cargarProveedores() {
     BI.refrescarIconos();
 }
 
-function editarProveedor(id) {
+// "opciones" cambia el título, el texto o lo que ocurre al guardar.
+function editarProveedor(id, opciones = {}) {
     const p = proveedores.find((x) => x.id === id) || {};
     BI.formulario({
         titulo: id ? 'Editar proveedor' : 'Nuevo proveedor',
@@ -54,16 +57,17 @@ function editarProveedor(id) {
         ],
         enviar: (datos) => BI.api(id ? `/proveedores/${id}` : '/proveedores', { metodo: id ? 'PUT' : 'POST', datos }),
         despues: () => Promise.all([cargarProveedores(), cargarCompras()]),
+        ...opciones,
     });
 }
 
 async function eliminarProveedor(id) {
-    if (!confirm(`¿Eliminar al proveedor «${proveedores.find((p) => p.id === id).nombre}»?`)) return;
+    if (!await BI.confirmar(`¿Eliminar al proveedor «${proveedores.find((p) => p.id === id).nombre}»?`)) return;
     try {
         await BI.api(`/proveedores/${id}`, { metodo: 'DELETE' });
         await cargarProveedores();
     } catch (error) {
-        alert(error.message);
+        BI.avisar(error.message);
     }
 }
 
@@ -96,12 +100,12 @@ async function cargarCompras() {
 
 async function eliminarCompra(id) {
     const compra = compras.find((c) => c.id === id);
-    if (!confirm(`¿Eliminar la compra a «${compra.proveedor}» por ${BI.moneda(compra.total)}?\n\nSe restará del inventario lo que había sumado. El costo de los productos no cambia: si estaba mal, corrígelo en Inventario.`)) return;
+    if (!await BI.confirmar(`¿Eliminar la compra a «${compra.proveedor}» por ${BI.moneda(compra.total)}?\n\nSe restará del inventario lo que había sumado. El costo de los productos no cambia: si estaba mal, corrígelo en Inventario.`)) return;
     try {
         await BI.api(`/compras/${id}`, { metodo: 'DELETE' });
         await cargarCompras();
     } catch (error) {
-        alert(error.message);
+        BI.avisar(error.message);
     }
 }
 
@@ -110,11 +114,11 @@ async function exportarCompras() {
     try {
         filas = await BI.apiTodo('/compras');
     } catch (error) {
-        alert(`No se pudo exportar.\n\n${error.message}`);
+        BI.avisar(`No se pudo exportar.\n\n${error.message}`);
         return;
     }
     if (!filas.length) {
-        alert('No hay compras para exportar.');
+        BI.avisar('No hay compras para exportar.');
         return;
     }
     BI.descargarCsv(`compras_${BI.hoy()}.csv`, [
@@ -153,8 +157,23 @@ function continuarAlProveedor() {
 
 async function abrirModalCompra() {
     if (!proveedores.length) {
-        alert('Primero agrega un proveedor.');
-        editarProveedor();
+        if (!proveedoresCargados) await cargarProveedores();
+        if (!proveedoresCargados) {
+            BI.avisar('No se pudieron cargar los proveedores.\n\nRevisa la conexión e inténtalo de nuevo.');
+            return;
+        }
+    }
+    if (!proveedores.length) {
+        editarProveedor(undefined, {
+            titulo: 'Antes de tu primera compra',
+            texto: 'Registra a quién le compras la mercadería. Solo el nombre es obligatorio. Al guardar, seguirás con la compra.',
+            informativo: true,
+            boton: 'Guardar y continuar',
+            despues: async () => {
+                await cargarProveedores();
+                if (proveedores.length) abrirModalCompra();
+            },
+        });
         return;
     }
     lineas = [];
@@ -172,7 +191,7 @@ async function abrirModalCompra() {
         buscarProducto();
         BI.enfocarConTeclado(compraProducto);
     } catch (error) {
-        alert(BI.mensajeCarga(error).titulo);
+        BI.avisar(BI.mensajeCarga(error).titulo);
     }
 }
 
@@ -288,7 +307,7 @@ async function guardarCompra() {
         modal.cerrar();
         await cargarCompras();
     } catch (error) {
-        alert(`No se pudo registrar la compra.\n\n${error.message}`);
+        BI.avisar(`No se pudo registrar la compra.\n\n${error.message}`);
     }
 }
 

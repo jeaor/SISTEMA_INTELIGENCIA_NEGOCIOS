@@ -53,12 +53,12 @@ function nuevoGasto() {
 
 async function eliminarGasto(id) {
     const gasto = gastos.find((g) => g.id === id);
-    if (!confirm(`¿Eliminar el gasto de ${BI.moneda(gasto.monto)} (${gasto.categoria})?`)) return;
+    if (!await BI.confirmar(`¿Eliminar el gasto de ${BI.moneda(gasto.monto)} (${gasto.categoria})?`)) return;
     try {
         await BI.api(`/gastos/${id}`, { metodo: 'DELETE' });
         await cargarGastos();
     } catch (error) {
-        alert(error.message);
+        BI.avisar(error.message);
     }
 }
 
@@ -67,11 +67,11 @@ async function exportarGastos() {
     try {
         filas = await BI.apiTodo('/gastos');
     } catch (error) {
-        alert(`No se pudo exportar.\n\n${error.message}`);
+        BI.avisar(`No se pudo exportar.\n\n${error.message}`);
         return;
     }
     if (!filas.length) {
-        alert('No hay gastos para exportar.');
+        BI.avisar('No hay gastos para exportar.');
         return;
     }
     BI.descargarCsv(`gastos_${BI.hoy()}.csv`, [

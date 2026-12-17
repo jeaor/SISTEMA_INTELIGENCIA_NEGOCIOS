@@ -89,11 +89,11 @@ async function generarReporte(tipo, formato) {
     try {
         reporte = await REPORTES[tipo]();
     } catch (error) {
-        alert(`No se pudo generar el reporte de ${tipo}.\n\n${BI.mensajeCarga(error).titulo}`);
+        BI.avisar(`No se pudo generar el reporte de ${tipo}.\n\n${BI.mensajeCarga(error).titulo}`);
         return;
     }
     if (!reporte.filas.length) {
-        alert(`El reporte de ${tipo} no tiene datos todavía.`);
+        BI.avisar(`El reporte de ${tipo} no tiene datos todavía.`);
         return;
     }
     const archivo = `reporte_${tipo.toLowerCase().replace(/\s+/g, '_').normalize('NFD').replace(/[̀-ͯ]/g, '')}_${BI.hoy()}`;
@@ -107,7 +107,7 @@ async function generarReporte(tipo, formato) {
 function abrirImprimible(tipo, archivo, { filas, columnas, total, notas = [] }) {
     const ventana = window.open('', '_blank');
     if (!ventana) {
-        alert('El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes para este sitio.');
+        BI.avisar('El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes para este sitio.');
         return;
     }
     const e = BI.escapar;

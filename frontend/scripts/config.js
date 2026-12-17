@@ -12,11 +12,11 @@ document.getElementById('formPassword').addEventListener('submit', async functio
     const confirmacion = document.getElementById('confirmPassword').value;
 
     if (nueva !== confirmacion) {
-        alert('Error: La nueva contraseña y la confirmación no coinciden.');
+        BI.avisar('La nueva contraseña y la confirmación no coinciden.');
         return;
     }
     if (nueva.length < 8) {
-        alert('Error: La nueva contraseña debe tener al menos 8 caracteres.');
+        BI.avisar('La nueva contraseña debe tener al menos 8 caracteres.');
         return;
     }
 
@@ -28,10 +28,10 @@ document.getElementById('formPassword').addEventListener('submit', async functio
         }));
         // El cambio invalida todas las sesiones; esta continúa con un token nuevo.
         BI.guardarSesion(sesion.token, sesion.usuario);
-        alert('Contraseña actualizada correctamente.\n\nSe cerró la sesión en los demás dispositivos.');
+        BI.avisar('Contraseña actualizada correctamente.\n\nSe cerró la sesión en los demás dispositivos.', 'exito');
         this.reset();
     } catch (error) {
-        alert(`No se pudo actualizar la contraseña.\n\n${error.message}`);
+        BI.avisar(`No se pudo actualizar la contraseña.\n\n${error.message}`);
     }
 });
 
@@ -39,7 +39,7 @@ document.getElementById('formPassword').addEventListener('submit', async functio
 function contactar() {
     const telefono = document.getElementById('telefonoSoporte').textContent;
     if (telefono.replace(/\D/g, '').endsWith('999999999')) {
-        alert('El teléfono de soporte todavía es de ejemplo. Falta poner el número real.');
+        BI.avisar('El teléfono de soporte todavía es de ejemplo. Falta poner el número real.');
         return;
     }
     window.open(BI.enlaceWhatsapp(telefono, 'Hola, necesito ayuda con Business BI.'), '_blank', 'noopener');
@@ -71,9 +71,9 @@ formNegocio.addEventListener('submit', async (evento) => {
         await BI.conBotonOcupado(formNegocio.querySelector('button'), () => BI.api('/negocio', {
             metodo: 'PATCH', datos: Object.fromEntries(new FormData(formNegocio)),
         }));
-        alert('Datos del negocio guardados.');
+        BI.avisar('Datos del negocio guardados.', 'exito');
     } catch (error) {
-        alert(`No se pudieron guardar los datos.\n\n${error.message}`);
+        BI.avisar(`No se pudieron guardar los datos.\n\n${error.message}`);
     }
 });
 
@@ -142,12 +142,12 @@ qrArchivo.addEventListener('change', () => {
     const archivo = qrArchivo.files[0];
     if (!archivo) return;
     if (!TIPOS_QR.includes(archivo.type)) {
-        alert('El archivo debe ser una imagen PNG, JPG o WEBP.');
+        BI.avisar('El archivo debe ser una imagen PNG, JPG o WEBP.');
         qrArchivo.value = '';
         return;
     }
     if (archivo.size > TAMANO_MAXIMO_QR) {
-        alert('La imagen supera los 2 MB. Usa una captura más liviana.');
+        BI.avisar('La imagen supera los 2 MB. Usa una captura más liviana.');
         qrArchivo.value = '';
         return;
     }
@@ -163,7 +163,7 @@ formQr.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const imagen = qrPendiente || (qrGuardado?.configurado ? qrGuardado.imagen : null);
     if (!imagen) {
-        alert('Selecciona primero la imagen del código QR.');
+        BI.avisar('Selecciona primero la imagen del código QR.');
         return;
     }
     try {
@@ -176,19 +176,19 @@ formQr.addEventListener('submit', async (evento) => {
         qrArchivo.value = '';
         pintarVistaPrevia(qrGuardado.imagen);
         pintarEstadoQr();
-        alert('Código QR guardado. Ya aparece al cobrar con Yape / Plin.');
+        BI.avisar('Código QR guardado. Ya aparece al cobrar con Yape / Plin.', 'exito');
     } catch (error) {
-        alert(`No se pudo guardar el código QR.\n\n${error.message}`);
+        BI.avisar(`No se pudo guardar el código QR.\n\n${error.message}`);
     }
 });
 
 btnQuitarQr.addEventListener('click', async () => {
-    if (!confirm('¿Quitar el código QR de Yape / Plin?\n\nLos vendedores ya no lo verán al cobrar.')) return;
+    if (!await BI.confirmar('¿Quitar el código QR de Yape / Plin?\n\nLos vendedores ya no lo verán al cobrar.', 'Quitar')) return;
     try {
         await BI.api('/pagos/qr-yape-plin', { metodo: 'DELETE' });
         await cargarQr();
     } catch (error) {
-        alert(error.message);
+        BI.avisar(error.message);
     }
 });
 
@@ -270,7 +270,7 @@ async function confirmarEliminarUsuario() {
         await cargarUsuarios();
     } catch (error) {
         cancelarEliminarUsuario();
-        alert(`No se pudo eliminar la cuenta.\n\n${error.message}`);
+        BI.avisar(`No se pudo eliminar la cuenta.\n\n${error.message}`);
     }
 }
 
@@ -334,7 +334,7 @@ async function confirmarCambioRol() {
         await cargarUsuarios();
     } catch (error) {
         cancelarCambioRol();
-        alert(`No se pudo cambiar el rol.\n\n${error.message}`);
+        BI.avisar(`No se pudo cambiar el rol.\n\n${error.message}`);
     }
 }
 
@@ -344,7 +344,7 @@ let adminPendiente = null;
 
 async function crearUsuario(datos, boton) {
     await BI.conBotonOcupado(boton, () => BI.api('/usuarios', { metodo: 'POST', datos }));
-    alert(`Cuenta creada: ${datos.email} (${NOMBRES_ROL[datos.rol]}).`);
+    BI.avisar(`Cuenta creada: ${datos.email} (${NOMBRES_ROL[datos.rol]}).`, 'exito');
     formUsuario.reset();
     await cargarUsuarios();
 }
@@ -368,7 +368,7 @@ formUsuario.addEventListener('submit', async (evento) => {
     try {
         await crearUsuario(datos, document.getElementById('btnCrearUsuario'));
     } catch (error) {
-        alert(`No se pudo crear la cuenta.\n\n${error.message}`);
+        BI.avisar(`No se pudo crear la cuenta.\n\n${error.message}`);
     }
 });
 
@@ -385,7 +385,7 @@ async function confirmarCrearAdmin() {
         cancelarCrearAdmin();
     } catch (error) {
         cancelarCrearAdmin();
-        alert(`No se pudo crear la cuenta.\n\n${error.message}`);
+        BI.avisar(`No se pudo crear la cuenta.\n\n${error.message}`);
     }
 }
 

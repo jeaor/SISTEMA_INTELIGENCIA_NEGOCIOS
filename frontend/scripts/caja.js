@@ -119,7 +119,7 @@ function cerrarCaja() {
             caja = null;
             pintarCaja();
             cargarHistorial();
-            alert(`Caja cerrada. ${textoDiferencia(cerrada.diferencia)}.`);
+            BI.avisar(`Caja cerrada\n\n${textoDiferencia(cerrada.diferencia)}.`, cerrada.diferencia === 0 ? 'exito' : 'atencion');
         },
     });
 }
