@@ -151,15 +151,17 @@ const listaLineas = document.getElementById('ventaLineas');
 const textoTotal = document.getElementById('ventaTotal');
 const inputDescuento = document.getElementById('ventaDescuento');
 const textoStock = document.getElementById('ventaStock');
-const MAXIMO_RESULTADOS = 8;
+const MAXIMO_RESULTADOS = 100;
 
 let carrito = []; // [{ producto, cantidad }]
+let productosCargados = false;
 
 async function abrirModalVenta() {
     modal.abrir();
     qrYapePlin = null;
     carrito = [];
     productosDisponibles = [];
+    productosCargados = false;
     inputProducto.value = '';
     inputDescuento.value = '';
     buscarProductos();
@@ -171,7 +173,9 @@ async function abrirModalVenta() {
         selectCliente.innerHTML = '<option value="">Público general (sin cliente)</option>' +
             clientes.map((c) => `<option value="${c.id}">${BI.escapar(c.nombre)}</option>`).join('');
 
-        productosDisponibles = productos;
+        // Primero los que se pueden vender; los agotados quedan al final.
+        productosDisponibles = productos.sort((a, b) => (a.stock === 0) - (b.stock === 0) || a.nombre.localeCompare(b.nombre, 'es'));
+        productosCargados = true;
         textoStock.textContent = '';
         buscarProductos();
         inputProducto.focus();
@@ -269,18 +273,23 @@ async function mostrarAvisoPago() {
 // Lo escrito puede ser parte del nombre o del SKU, sin importar tildes.
 const normalizar = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
+// Sin texto devuelve todos, para elegir de la lista sin recordar el nombre.
 function productosEncontrados() {
     const texto = normalizar(inputProducto.value);
-    if (!texto) return [];
     return productosDisponibles
-        .filter((p) => normalizar(p.nombre).includes(texto) || normalizar(p.sku).includes(texto))
-        .slice(0, MAXIMO_RESULTADOS);
+        .filter((p) => normalizar(p.nombre).includes(texto) || normalizar(p.sku).includes(texto));
 }
 
 function buscarProductos() {
-    const texto = inputProducto.value.trim();
-    listaResultados.classList.toggle('hidden', !texto);
-    listaResultados.innerHTML = productosEncontrados().map((p) => `
+    const encontrados = productosEncontrados();
+    let aviso = '';
+    if (!productosCargados) aviso = 'Cargando productos…';
+    else if (!productosDisponibles.length) aviso = 'Aún no hay productos. Regístralos en Inventario.';
+    else if (!encontrados.length) aviso = 'Ningún producto coincide.';
+    else if (encontrados.length > MAXIMO_RESULTADOS) {
+        aviso = `Se muestran ${MAXIMO_RESULTADOS} de ${BI.numero(encontrados.length)}. Escribe parte del nombre para encontrar los demás.`;
+    }
+    listaResultados.innerHTML = encontrados.slice(0, MAXIMO_RESULTADOS).map((p) => `
         <button type="button" data-agregar="${p.id}" ${p.stock === 0 ? 'disabled' : ''}
             class="w-full px-3 py-2 flex items-center justify-between gap-3 text-left text-sm hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed">
             <span class="min-w-0">
@@ -288,7 +297,7 @@ function buscarProductos() {
                 <span class="block text-xs text-slate-500">${BI.escapar(p.sku)} · ${p.stock === 0 ? 'Agotado' : `${BI.numero(p.stock)} disponibles`}</span>
             </span>
             <span class="font-medium text-slate-700 whitespace-nowrap">${BI.moneda(p.precio)}</span>
-        </button>`).join('') || '<p class="px-3 py-2 text-sm text-slate-500">Ningún producto coincide.</p>';
+        </button>`).join('') + (aviso ? `<p class="px-3 py-2 text-sm text-slate-500">${aviso}</p>` : '');
 }
 
 function agregarProducto(producto) {
@@ -318,15 +327,15 @@ const centimosDescuento = () => Math.round(Number(inputDescuento.value) * 100);
 
 function pintarCarrito() {
     listaLineas.innerHTML = carrito.map((l) => `
-        <div data-linea="${l.producto.id}" class="px-4 py-3 flex items-center gap-3 text-sm">
-            <div class="flex-1 min-w-0">
+        <div data-linea="${l.producto.id}" class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 text-sm">
+            <div class="basis-full sm:basis-0 grow min-w-0">
                 <p class="font-medium text-slate-800 truncate">${BI.escapar(l.producto.nombre)}</p>
                 <p class="text-xs text-slate-500">${BI.moneda(l.producto.precio)} c/u · stock ${BI.numero(l.producto.stock)}</p>
             </div>
             <input type="number" min="1" max="${l.producto.stock}" step="1" value="${l.cantidad}"
                 aria-label="Cantidad de ${BI.escapar(l.producto.nombre)}"
                 class="w-20 px-2 py-1.5 border border-slate-200 rounded-lg text-center outline-none focus:ring-2 focus:ring-indigo-500">
-            <span data-subtotal class="w-24 text-right font-medium text-slate-800"></span>
+            <span data-subtotal class="ml-auto w-24 text-right font-medium text-slate-800"></span>
             <button type="button" data-quitar aria-label="Quitar ${BI.escapar(l.producto.nombre)}" title="Quitar"
                 class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
                 <i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -394,7 +403,7 @@ inputProducto.addEventListener('keydown', (evento) => {
     evento.preventDefault();
     const texto = normalizar(inputProducto.value);
     const exacto = productosDisponibles.find((p) => normalizar(p.sku) === texto);
-    const producto = exacto || productosEncontrados()[0];
+    const producto = exacto || (texto && productosEncontrados()[0]);
     if (producto) agregarProducto(producto);
 });
 listaResultados.addEventListener('click', (evento) => {

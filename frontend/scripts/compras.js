@@ -143,12 +143,15 @@ async function abrirModalCompra() {
     }
     lineas = [];
     productos = [];
+    productosCargados = false;
+    compraProducto.value = '';
     compraProveedor.innerHTML = proveedores.map((p) => `<option value="${p.id}">${BI.escapar(p.nombre)}</option>`).join('');
     pintarLineas();
     buscarProducto();
     modal.abrir();
     try {
         productos = await BI.apiTodo('/productos');
+        productosCargados = true;
         buscarProducto();
         compraProducto.focus();
     } catch (error) {
@@ -158,19 +161,28 @@ async function abrirModalCompra() {
 
 const normalizar = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
+const MAXIMO_RESULTADOS = 100;
+let productosCargados = false;
+
+// Sin texto devuelve todos, para elegir de la lista sin recordar el nombre.
 function encontrados() {
     const texto = normalizar(compraProducto.value);
-    if (!texto) return [];
-    return productos.filter((p) => normalizar(p.nombre).includes(texto) || normalizar(p.sku).includes(texto)).slice(0, 8);
+    return productos.filter((p) => normalizar(p.nombre).includes(texto) || normalizar(p.sku).includes(texto));
 }
 
 function buscarProducto() {
-    compraResultados.classList.toggle('hidden', !compraProducto.value.trim());
-    compraResultados.innerHTML = encontrados().map((p) => `
+    const lista = encontrados();
+    let aviso = '';
+    if (!productosCargados) aviso = 'Cargando productos…';
+    else if (!lista.length) aviso = 'Ningún producto coincide. Si es nuevo, créalo primero en Inventario con stock 0.';
+    else if (lista.length > MAXIMO_RESULTADOS) {
+        aviso = `Se muestran ${MAXIMO_RESULTADOS} de ${BI.numero(lista.length)}. Escribe parte del nombre para encontrar los demás.`;
+    }
+    compraResultados.innerHTML = lista.slice(0, MAXIMO_RESULTADOS).map((p) => `
         <button type="button" data-agregar="${p.id}" class="w-full px-3 py-2 text-left text-sm hover:bg-indigo-50">
             <span class="block font-medium text-slate-800">${BI.escapar(p.nombre)}</span>
             <span class="block text-xs text-slate-500">${BI.escapar(p.sku)} · stock ${BI.numero(p.stock)}</span>
-        </button>`).join('') || '<p class="px-3 py-2 text-sm text-slate-500">Ningún producto coincide. Si es nuevo, créalo primero en Inventario con stock 0.</p>';
+        </button>`).join('') + (aviso ? `<p class="px-3 py-2 text-sm text-slate-500">${aviso}</p>` : '');
 }
 
 function agregarLinea(producto) {
@@ -232,7 +244,7 @@ compraProducto.addEventListener('keydown', (evento) => {
     if (evento.key !== 'Enter') return;
     evento.preventDefault();
     const texto = normalizar(compraProducto.value);
-    const producto = productos.find((p) => normalizar(p.sku) === texto) || encontrados()[0];
+    const producto = productos.find((p) => normalizar(p.sku) === texto) || (texto && encontrados()[0]);
     if (producto) agregarLinea(producto);
 });
 compraResultados.addEventListener('click', (evento) => {
