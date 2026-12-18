@@ -1,29 +1,15 @@
-"""Pruebas de la API contra la base de datos local con los datos del seed.
+"""Pruebas de la API sobre la base de pruebas que crea conftest.py.
 
-Solo leen datos: no modifican la base. Si PostgreSQL no está disponible o el
-esquema no está cargado, se omiten en lugar de fallar.
+Esa base se rehace en cada ejecución con los datos de ejemplo del seed, así
+que estas pruebas pueden crear, vender y borrar sin tocar los datos reales.
 """
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
 
 from aplicacion.configuracion.base_datos import motor_base_datos
 from aplicacion.principal import aplicacion
-
-
-def _base_datos_lista() -> bool:
-    try:
-        with motor_base_datos.connect() as conexion:
-            return bool(conexion.execute(text("SELECT count(*) FROM usuarios")).scalar())
-    except SQLAlchemyError:
-        return False
-
-
-pytestmark = pytest.mark.skipif(
-    not _base_datos_lista(), reason="PostgreSQL sin el esquema de base_datos/esquema_inicial.sql"
-)
 
 cliente = TestClient(aplicacion)
 
@@ -350,15 +336,13 @@ def test_administrador_no_puede_eliminarse_a_si_mismo(cliente_reversible, cabece
     assert cliente_tx.delete(f"/api/usuarios/{yo['id']}", headers=cabeceras).status_code == 400
 
 
-def test_no_se_elimina_un_usuario_con_ventas(cliente_reversible, cabeceras):
-    cliente_tx, conexion = cliente_reversible
-    yo = cliente_tx.get("/api/autenticacion/yo", headers=cabeceras).json()
-    con_ventas = conexion.execute(
-        text("SELECT usuario_id FROM ventas WHERE usuario_id <> :yo LIMIT 1"), {"yo": yo["id"]}
-    ).scalar()
-    if con_ventas is None:
-        pytest.skip("No hay ventas de otro usuario.")
-    assert cliente_tx.delete(f"/api/usuarios/{con_ventas}", headers=cabeceras).status_code == 409
+def test_no_se_elimina_un_usuario_con_ventas(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, _ = cliente_reversible
+    datos = {"email": "con.ventas@empresa.com", "contrasena": "Clave12345"}
+    creado = cliente_tx.post("/api/usuarios", headers=cabeceras, json={**datos, "nombre": "Con ventas", "rol": "vendedor"})
+    token = cliente_tx.post("/api/autenticacion/iniciar-sesion", json=datos).json()["token"]
+    assert _vender(cliente_tx, {"Authorization": f"Bearer {token}"}, (dos_productos[0], 1)).status_code == 201
+    assert cliente_tx.delete(f"/api/usuarios/{creado.json()['id']}", headers=cabeceras).status_code == 409
 
 
 def test_administrador_elimina_cuenta_sin_ventas(cliente_reversible, cabeceras):
@@ -793,3 +777,29 @@ def test_la_api_no_puede_alterar_los_cobros(tabla):
         permisos = conexion.execute(text(
             f"SELECT has_table_privilege('{tabla}', 'UPDATE'), has_table_privilege('{tabla}', 'DELETE')")).one()
     assert tuple(permisos) == (False, False)
+
+
+# ------------------------------------------------ Protecciones del servidor
+
+def test_documentacion_de_la_api_apagada_por_defecto():
+    from aplicacion.configuracion.configuracion_general import ConfiguracionGeneral
+
+    assert ConfiguracionGeneral.model_fields["documentacion_api_habilitada"].default is False
+
+
+@pytest.mark.parametrize("ruta", ["/login/login.html", "/api/salud"])
+def test_respuestas_llevan_cabeceras_de_seguridad(ruta):
+    cabeceras = cliente.get(ruta).headers
+    politica = cabeceras["Content-Security-Policy"]
+    assert "connect-src 'self'" in politica and "frame-ancestors 'none'" in politica
+    assert cabeceras["X-Content-Type-Options"] == "nosniff"
+    assert cabeceras["X-Frame-Options"] == "DENY"
+
+
+def test_datos_de_la_api_no_se_guardan_en_cache(cabeceras):
+    assert cliente.get("/api/clientes", headers=cabeceras).headers["Cache-Control"] == "no-store"
+
+
+def test_otros_sitios_no_pueden_llamar_a_la_api():
+    respuesta = cliente.get("/api/salud", headers={"Origin": "https://sitio-ajeno.com"})
+    assert "access-control-allow-origin" not in respuesta.headers

@@ -15,11 +15,57 @@ registro = logging.getLogger(__name__)
 
 DIRECTORIO_FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 
+_documentacion = obtener_configuracion().documentacion_api_habilitada
+
 aplicacion = FastAPI(
     title="Sistema de Inteligencia de Negocios",
     description="API REST para pequeñas y medianas empresas.",
     version="0.2.0",
+    docs_url="/docs" if _documentacion else None,
+    redoc_url="/redoc" if _documentacion else None,
+    openapi_url="/openapi.json" if _documentacion else None,
 )
+
+# Qué puede cargar y a dónde puede conectarse el navegador en estas páginas. Lo
+# principal es connect-src e img-src 'self': aunque alguien lograra meter código
+# en una página, no podría enviar la sesión ni los datos a otro servidor.
+# 'unsafe-inline' en script-src sigue haciendo falta por los onclick="..." de
+# los HTML; al pasarlos a los .js se puede quitar.
+POLITICA_CONTENIDO = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+
+CABECERAS_SEGURIDAD = {
+    "Content-Security-Policy": POLITICA_CONTENIDO,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+
+
+@aplicacion.middleware("http")
+async def agregar_cabeceras_seguridad(solicitud: Request, siguiente):
+    respuesta = await siguiente(solicitud)
+    for nombre, valor in CABECERAS_SEGURIDAD.items():
+        respuesta.headers.setdefault(nombre, valor)
+    if solicitud.url.path.startswith("/api/"):
+        # Las respuestas de la API llevan datos del negocio: que no queden
+        # guardadas en el navegador ni en servidores intermedios.
+        respuesta.headers.setdefault("Cache-Control", "no-store")
+    if solicitud.url.scheme == "https":
+        respuesta.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return respuesta
 
 aplicacion.add_middleware(
     CORSMiddleware,

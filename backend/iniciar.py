@@ -47,6 +47,8 @@ def iniciar_servidor() -> None:
         port=configuracion.servidor_puerto,
         reload=configuracion.servidor_recarga_automatica,
         reload_dirs=[str(DIRECTORIO_BACKEND / "aplicacion")],
+        # No anunciar qué servidor y versión se usan (cabecera "server: uvicorn").
+        server_header=False,
     )
 
 

@@ -72,7 +72,6 @@ La API no se conecta como `postgres`, sino con el rol `bi_aplicacion`, que solo 
 
 ```powershell
 & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U postgres -d sistema_inteligencia_negocios -v ON_ERROR_STOP=1 -v contrasena=LA_CONTRASENA -f backend\base_datos\rol_aplicacion.sql
-ol_aplicacion.sql
 ```
 
 ### Activar el administrador
@@ -124,16 +123,26 @@ python iniciar.py
 ```
 
 - Sistema (frontend): http://127.0.0.1:8000/
-- Swagger: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
 - Estado de la conexión: http://127.0.0.1:8000/api/salud
+- Swagger (http://127.0.0.1:8000/docs) y ReDoc (http://127.0.0.1:8000/redoc): apagados por defecto, porque muestran el mapa completo de la API. Para usarlos al programar, ponga `DOCUMENTACION_API_HABILITADA=true` en `backend/.env`. En un servidor publicado debe quedar en `false`.
 
-## Pruebas y migraciones
+El servidor escucha solo en `127.0.0.1`: ninguna otra computadora puede llegar a la API ni a la base de datos. Además, todas las rutas, salvo `/api/salud` y el inicio de sesión, exigen una sesión válida.
+
+## Pruebas
 
 Desde `backend`, con el entorno virtual activo:
 
 ```powershell
 python -m pytest
+```
+
+Las pruebas **no tocan la base del negocio**. Cada vez que se ejecutan, borran y vuelven a crear una base aparte, `sistema_inteligencia_negocios_pruebas` (el nombre de `BASE_DATOS_NOMBRE` más `_pruebas`), con `esquema_inicial.sql`, todas las migraciones y los permisos de `rol_aplicacion.sql`. Por seguridad, se niegan a borrar una base cuyo nombre no termine en `_pruebas`.
+
+Necesitan `BASE_DATOS_ADMIN_USUARIO` y `BASE_DATOS_ADMIN_CONTRASENA` en `backend/.env`, y el programa `psql` (viene con PostgreSQL; se busca en el PATH y en `C:\Program Files\PostgreSQL`). Para usar otro nombre, defina `BASE_DATOS_PRUEBAS_NOMBRE`.
+
+## Migraciones
+
+```powershell
 alembic -c migraciones/alembic.ini current
 alembic -c migraciones/alembic.ini revision --autogenerate -m "descripcion del cambio"
 alembic -c migraciones/alembic.ini upgrade head
@@ -147,4 +156,4 @@ También funciona con Live Server de VS Code (puertos 5500 permitidos en `ORIGEN
 
 Si el backend o PostgreSQL no responden, las páginas muestran «No hay conexión a la Base de Datos».
 
-Tailwind CSS se carga desde una CDN destinada solo a desarrollo; antes de publicar el sistema se debe compilar.
+Tailwind, Lucide, Chart.js y la fuente Inter están en `frontend/librerias`, sin CDN. Tailwind se genera en el navegador (`@tailwindcss/browser`): antes de publicar el sistema conviene compilarlo a un archivo `.css`.

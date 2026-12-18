@@ -45,6 +45,10 @@ class ConfiguracionGeneral(BaseSettings):
     # Los administradores se crean desde Configuración (solo otro administrador
     # puede hacerlo) o con crear_administrador.py.
 
+    # Páginas /docs, /redoc y /openapi.json, que muestran el mapa completo de la
+    # API. Apagadas por defecto: solo se encienden en la computadora de desarrollo.
+    documentacion_api_habilitada: bool = False
+
     # Zona horaria con la que se calculan "hoy", "este mes", etc.
     zona_horaria: str = "America/Lima"
 
