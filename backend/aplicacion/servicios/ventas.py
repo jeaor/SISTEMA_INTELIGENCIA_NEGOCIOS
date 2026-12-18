@@ -46,6 +46,7 @@ def a_publica(venta: Venta) -> VentaPublica:
         codigo=codigo_venta(venta.id),
         fecha=venta.fecha,
         cliente=venta.cliente.nombre if venta.cliente else None,
+        cliente_dni=venta.cliente.dni if venta.cliente else None,
         cliente_telefono=venta.cliente.telefono if venta.cliente else None,
         vendedor=venta.usuario.nombre,
         metodo_pago=venta.metodo_pago,

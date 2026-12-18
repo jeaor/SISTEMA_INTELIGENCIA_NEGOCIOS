@@ -50,6 +50,7 @@ function ticketHtml(v) {
         <p>Nota de venta ${e(v.codigo)}</p>
         <p>${e(BI.fecha(v.fecha))}</p>
         <p>Cliente: ${e(v.cliente || 'Público general')}</p>
+        ${v.cliente_dni ? `<p>DNI: ${e(v.cliente_dni)}</p>` : ''}
         <p>Atendió: ${e(v.vendedor)}</p><hr>
         <table>${v.lineas.map((l) => fila(
             `${e(l.producto)}<br>${l.cantidad} x ${BI.moneda(l.precio_unitario)}${l.cantidad_devuelta ? `<br>Devueltos: ${l.cantidad_devuelta}` : ''}`,

@@ -8,6 +8,8 @@ const tablaVentas = document.getElementById('tablaVentas');
 const graficoFlujo = document.getElementById('graficoFlujo');
 const buscarVenta = document.getElementById('buscarVenta');
 const filtroEstado = document.getElementById('filtroEstado');
+const filtroDesde = document.getElementById('filtroDesde');
+const filtroHasta = document.getElementById('filtroHasta');
 const avisoPorCobrar = document.getElementById('avisoPorCobrar');
 const COLUMNAS = 7;
 const LIMITE = 200;
@@ -72,11 +74,18 @@ function filtrosActuales() {
     const filtros = {};
     if (buscarVenta.value.trim()) filtros.buscar = buscarVenta.value.trim();
     if (filtroEstado.value) filtros.estado = filtroEstado.value;
+    if (filtroDesde.value) filtros.desde = filtroDesde.value;
+    if (filtroHasta.value) filtros.hasta = filtroHasta.value;
     return filtros;
 }
 
 async function cargarVentas() {
     const filtros = filtrosActuales();
+    if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) {
+        BI.filaEstado(tablaVentas, COLUMNAS, 'vacio', 'Revisa las fechas',
+            'La fecha «Desde» no puede ser posterior a «Hasta».');
+        return;
+    }
 
     BI.filaEstado(tablaVentas, COLUMNAS, 'cargando');
     try {
@@ -91,7 +100,7 @@ async function cargarVentas() {
         const filtrando = Object.keys(filtros).length > 0;
         BI.filaEstado(tablaVentas, COLUMNAS, 'vacio',
             filtrando ? 'Ninguna venta coincide con la búsqueda' : 'Aún no hay ventas registradas',
-            filtrando ? 'Prueba con otro término o estado.' : 'Pulsa «Nueva Venta» para registrar la primera.');
+            filtrando ? 'Prueba con otro término, estado o rango de fechas.' : 'Pulsa «Nueva Venta» para registrar la primera.');
         return;
     }
 
@@ -99,7 +108,7 @@ async function cargarVentas() {
         <tr class="hover:bg-slate-50 ${v.estado === 'anulado' ? 'opacity-60' : ''}">
             <td class="px-6 py-4 font-mono text-xs text-slate-600 whitespace-nowrap" title="${v.id}">${v.codigo}</td>
             <td class="px-6 py-4">
-                <p class="font-medium text-slate-800">${BI.escapar(v.cliente || 'Público general')}</p>
+                <p class="font-medium text-slate-800">${BI.escapar(v.cliente || 'Público general')}${v.cliente_dni ? `<span class="ml-2 text-xs font-normal text-slate-400">DNI ${BI.escapar(v.cliente_dni)}</span>` : ''}</p>
                 <p class="text-xs text-slate-400">${BI.escapar(v.lineas.map((l) => `${l.cantidad} × ${l.producto}`).join(', '))}</p>
             </td>
             <td class="px-6 py-4 text-slate-600">${BI.fecha(v.fecha)}</td>
@@ -132,6 +141,7 @@ async function exportarVentas() {
         { titulo: 'Código', valor: (v) => v.codigo },
         { titulo: 'Fecha', valor: (v) => BI.fecha(v.fecha) },
         { titulo: 'Cliente', valor: (v) => v.cliente || 'Público general' },
+        { titulo: 'DNI', valor: (v) => v.cliente_dni || '' },
         { titulo: 'Productos', valor: (v) => v.lineas.map((l) => `${l.cantidad} x ${l.producto}`).join(', ') },
         { titulo: 'Método de pago', valor: (v) => BI.metodoPago(v.metodo_pago) },
         { titulo: 'Estado', valor: (v) => v.estado },
@@ -144,7 +154,8 @@ async function exportarVentas() {
 // ------------------------------------------------------------ Nueva venta
 
 const modal = BI.crearModal('modalVenta', 'formVenta');
-const selectCliente = document.getElementById('ventaCliente');
+const inputDocumento = document.getElementById('ventaDocumento');
+const resultadoCliente = document.getElementById('ventaClienteResultado');
 const inputProducto = document.getElementById('ventaProducto');
 const listaResultados = document.getElementById('ventaResultados');
 const listaLineas = document.getElementById('ventaLineas');
@@ -171,7 +182,7 @@ function continuarAlPago() {
             <span class="font-medium text-slate-800 whitespace-nowrap">${BI.moneda(centimos(l) / 100)}</span>
         </li>`).join('');
     mostrarPaso(2);
-    selectCliente.focus();
+    BI.enfocarConTeclado(inputDocumento);
 }
 
 async function abrirModalVenta() {
@@ -186,11 +197,10 @@ async function abrirModalVenta() {
     buscarProductos();
     pintarCarrito();
     mostrarAvisoPago();
-    textoStock.textContent = 'Cargando clientes y productos…';
+    reiniciarClienteVenta();
+    textoStock.textContent = 'Cargando productos…';
     try {
-        const [clientes, productos] = await Promise.all([BI.apiTodo('/clientes'), BI.apiTodo('/productos')]);
-        selectCliente.innerHTML = '<option value="">Público general (sin cliente)</option>' +
-            clientes.map((c) => `<option value="${c.id}">${BI.escapar(c.nombre)}</option>`).join('');
+        const productos = await BI.apiTodo('/productos');
 
         // Primero los que se pueden vender; los agotados quedan al final.
         productosDisponibles = productos.sort((a, b) => (a.stock === 0) - (b.stock === 0) || a.nombre.localeCompare(b.nombre, 'es'));
@@ -257,7 +267,7 @@ async function mostrarAvisoPago() {
             </ol>`);
     } else if (metodo === 'credito') {
         avisoPago.innerHTML = cajaAviso('amber', 'hand-coins', 'Venta al crédito', `
-            <p class="mt-1">Elige el cliente que queda debiendo. Cuando pague todo o una parte, regístralo desde el ticket de la venta con «Cobrar».</p>`);
+            <p class="mt-1">Busca o registra arriba al cliente que queda debiendo. Cuando pague todo o una parte, regístralo desde el ticket de la venta con «Cobrar».</p>`);
     } else if (metodo === 'yape_plin') {
         avisoPago.innerHTML = cajaAviso('violet', 'qr-code', 'Cobro con Yape / Plin', '<p class="mt-1 text-violet-700">Cargando código QR…</p>');
         avisoPago.classList.remove('hidden');
@@ -413,20 +423,201 @@ function carritoValido() {
     return carrito.length > 0 && !invalida;
 }
 
+// ---------------------------------------------------- Cliente de la venta
+//
+// Se identifica al cliente que está comprando por su DNI o su celular. Si no
+// está registrado, se registra aquí mismo (la página Clientes solo los
+// consulta y corrige). Sin cliente, la venta es para «Público general».
+
+let clienteVenta = null; // cliente elegido para esta venta
+
+// DNI: 8 dígitos. Celular: 9 dígitos que empiezan con 9 (con o sin +51).
+function leerDocumento(texto) {
+    const digitos = texto.replace(/[\s\-.]/g, '').replace(/^\+?51(?=9\d{8}$)/, '');
+    if (/^\d{8}$/.test(digitos)) return { dni: digitos };
+    if (/^9\d{8}$/.test(digitos)) return { celular: digitos };
+    return null;
+}
+
+function reiniciarClienteVenta() {
+    clienteVenta = null;
+    inputDocumento.value = '';
+    resultadoCliente.innerHTML = '';
+}
+
+function pintarResultado(html) {
+    resultadoCliente.innerHTML = html;
+    BI.refrescarIconos();
+}
+
+function tarjetaCliente(c) {
+    const datos = [c.dni && `DNI ${c.dni}`, c.telefono && `Cel. ${c.telefono}`].filter(Boolean).join(' · ');
+    return `
+        <div class="flex items-center gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50">
+            <i data-lucide="user-check" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-slate-800 truncate">${BI.escapar(c.nombre)}</p>
+                <p class="text-xs text-slate-500">${BI.escapar(datos)}${c.deuda ? ` · <span class="text-amber-700 font-medium">Debe ${BI.moneda(c.deuda)}</span>` : ''}</p>
+            </div>
+            <button type="button" data-al-pulsar="quitarClienteVenta" class="text-xs font-medium text-slate-500 hover:text-rose-600">Quitar</button>
+        </div>`;
+}
+
+function elegirClienteVenta(cliente) {
+    clienteVenta = cliente;
+    inputDocumento.value = cliente.dni || cliente.telefono || '';
+    pintarResultado(tarjetaCliente(cliente));
+}
+
+function quitarClienteVenta() {
+    reiniciarClienteVenta();
+    BI.enfocarConTeclado(inputDocumento);
+}
+
+const clasesCampo = 'block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white';
+
+function formularioNuevoCliente(dato) {
+    const mensaje = dato.dni ? `No hay ningún cliente con el DNI ${dato.dni}.` : `No hay ningún cliente con el celular ${dato.celular}.`;
+    pintarResultado(`
+        <div id="nuevoClienteVenta" class="p-4 rounded-xl border border-indigo-100 bg-indigo-50/50 space-y-3">
+            <p class="text-sm text-slate-700"><span class="font-medium">${BI.escapar(mensaje)}</span> Regístralo para su boleta:</p>
+            <div>
+                <label for="nuevoNombre" class="block text-xs font-medium text-slate-600 mb-1">Nombre completo *</label>
+                <input id="nuevoNombre" type="text" maxlength="150" autocomplete="off" class="${clasesCampo}">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="nuevoDni" class="block text-xs font-medium text-slate-600 mb-1">DNI</label>
+                    <input id="nuevoDni" type="text" inputmode="numeric" maxlength="8" autocomplete="off" value="${BI.escapar(dato.dni || '')}" class="${clasesCampo}">
+                </div>
+                <div>
+                    <label for="nuevoCelular" class="block text-xs font-medium text-slate-600 mb-1">Celular</label>
+                    <input id="nuevoCelular" type="tel" maxlength="20" autocomplete="off" value="${BI.escapar(dato.celular || '')}" class="${clasesCampo}">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" data-al-pulsar="quitarClienteVenta" class="px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                <button type="button" id="btnRegistrarCliente" data-al-pulsar="registrarClienteVenta" class="px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar cliente</button>
+            </div>
+        </div>`);
+    document.getElementById('nuevoNombre').focus();
+}
+
+async function buscarClienteVenta() {
+    const texto = inputDocumento.value.trim();
+    clienteVenta = null;
+    if (!texto) {
+        resultadoCliente.innerHTML = '';
+        return;
+    }
+    const dato = leerDocumento(texto);
+    if (!dato) {
+        pintarResultado(`<p class="text-sm text-amber-700">Escribe un DNI de 8 dígitos o un celular de 9 dígitos que empiece con 9.</p>`);
+        return;
+    }
+    let encontrados;
+    try {
+        encontrados = await BI.conBotonOcupado(document.getElementById('btnBuscarCliente'),
+            () => BI.api(`/clientes?${new URLSearchParams({ ...dato, limite: 20 })}`), 'Buscando…');
+    } catch (error) {
+        pintarResultado(`<p class="text-sm text-rose-600">No se pudo buscar al cliente. ${BI.escapar(error.message)}</p>`);
+        return;
+    }
+    if (encontrados.length === 1) {
+        elegirClienteVenta(encontrados[0]);
+    } else if (encontrados.length > 1) {
+        // Un mismo celular puede estar en varias personas (por ejemplo, una familia).
+        clientesEncontrados = encontrados;
+        pintarResultado(`
+            <p class="text-sm text-slate-600 mb-2">Hay ${encontrados.length} clientes con ese celular. Elige quién compra:</p>
+            <div class="space-y-2">${encontrados.map((c) => `
+                <button type="button" data-al-pulsar="elegirClienteEncontrado" data-argumento="${c.id}"
+                    class="w-full text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-sm transition">
+                    <span class="font-medium text-slate-800">${BI.escapar(c.nombre)}</span>
+                    <span class="text-xs text-slate-400">${c.dni ? `DNI ${BI.escapar(c.dni)}` : 'Sin DNI'}</span>
+                </button>`).join('')}
+            </div>`);
+    } else {
+        formularioNuevoCliente(dato);
+    }
+}
+
+let clientesEncontrados = [];
+
+async function registrarClienteVenta() {
+    const valor = (id) => document.getElementById(id).value.trim();
+    const datos = { nombre: valor('nuevoNombre'), dni: valor('nuevoDni') || null, telefono: valor('nuevoCelular') || null };
+    if (!datos.nombre) {
+        BI.avisar('Escribe el nombre del cliente.');
+        document.getElementById('nuevoNombre').focus();
+        return;
+    }
+    if (datos.dni && !/^\d{8}$/.test(datos.dni)) {
+        BI.avisar('El DNI debe tener 8 dígitos.');
+        document.getElementById('nuevoDni').focus();
+        return;
+    }
+    try {
+        const cliente = await BI.conBotonOcupado(document.getElementById('btnRegistrarCliente'),
+            () => BI.api('/clientes', { metodo: 'POST', datos }), 'Registrando…');
+        elegirClienteVenta(cliente);
+        BI.avisar(`Cliente registrado: ${cliente.nombre}`, 'exito');
+    } catch (error) {
+        BI.avisar(`No se pudo registrar al cliente.\n\n${error.message}`);
+    }
+}
+
+// Antes de vender: si se escribió un DNI o celular, debe haberse buscado (y,
+// si era nuevo, registrado). Así nunca se vende «a nombre de nadie» por error.
+function clienteListoParaVender() {
+    if (clienteVenta || !inputDocumento.value.trim()) return true;
+    if (document.getElementById('nuevoClienteVenta')) {
+        BI.avisar('Termina de registrar al cliente.\n\nPulsa «Registrar cliente», o «Cancelar» para vender a Público general.');
+    } else {
+        BI.avisar('Pulsa «Buscar» para identificar al cliente.\n\nO borra el DNI o celular para vender a Público general.');
+    }
+    return false;
+}
+
+BI.registrarAcciones({
+    quitarClienteVenta,
+    elegirClienteEncontrado: (id) => elegirClienteVenta(clientesEncontrados.find((c) => c.id === id)),
+});
+
+// Enter busca (y en el formulario de cliente nuevo, lo registra) sin enviar la venta.
+inputDocumento.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter') return;
+    evento.preventDefault();
+    buscarClienteVenta();
+});
+inputDocumento.addEventListener('input', () => {
+    if (clienteVenta || resultadoCliente.innerHTML) {
+        clienteVenta = null;
+        resultadoCliente.innerHTML = '';
+    }
+});
+resultadoCliente.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter' || evento.target.tagName !== 'INPUT') return;
+    evento.preventDefault();
+    registrarClienteVenta();
+});
+
 async function guardarVenta() {
     if (!carritoValido()) return;
     if (centimosDescuento() < 0 || centimosDescuento() > subtotalCarrito()) {
         BI.avisar('El descuento debe estar entre 0 y el importe de la venta.');
         return;
     }
-    if (selectMetodo.value === 'credito' && !selectCliente.value) {
-        BI.avisar('Para vender al crédito elige el cliente que queda debiendo.');
+    if (!clienteListoParaVender()) return;
+    if (selectMetodo.value === 'credito' && !clienteVenta) {
+        BI.avisar('Para vender al crédito busca o registra al cliente que queda debiendo.');
+        BI.enfocarConTeclado(inputDocumento);
         return;
     }
 
     // Se envían ids, cantidades y descuento: el servidor calcula precios y total.
     const datos = {
-        cliente_id: selectCliente.value || null,
+        cliente_id: clienteVenta?.id || null,
         metodo_pago: selectMetodo.value,
         descuento: (centimosDescuento() / 100).toFixed(2),
         lineas: carrito.map((l) => ({ producto_id: l.producto.id, cantidad: l.cantidad })),
@@ -479,6 +670,8 @@ document.getElementById('formVenta').addEventListener('submit', (evento) => even
 selectMetodo.addEventListener('change', mostrarAvisoPago);
 buscarVenta.addEventListener('input', BI.demorar(cargarVentas));
 filtroEstado.addEventListener('change', cargarVentas);
+filtroDesde.addEventListener('change', cargarVentas);
+filtroHasta.addEventListener('change', cargarVentas);
 inputDescuento.addEventListener('input', actualizarTotales);
 avisoPorCobrar.addEventListener('click', () => {
     filtroEstado.value = 'pendiente';

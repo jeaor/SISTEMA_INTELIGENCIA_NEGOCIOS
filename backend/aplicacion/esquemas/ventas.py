@@ -69,6 +69,7 @@ class VentaPublica(BaseModel):
     codigo: str
     fecha: datetime
     cliente: str | None
+    cliente_dni: str | None
     cliente_telefono: str | None
     vendedor: str
     metodo_pago: str

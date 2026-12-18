@@ -819,3 +819,60 @@ def test_el_frontend_no_tiene_codigo_dentro_del_html():
         texto = re.sub(r"//.*", "", texto) if archivo.suffix == ".js" else texto
         assert not re.search(r"\son[a-z]+\s*=\s*[\"']", texto), archivo.name
         assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", texto), archivo.name
+
+
+# ------------------------------------- Clientes registrados desde Ventas (DNI)
+
+def test_cliente_con_dni_se_reconoce_por_dni_o_celular(cliente_reversible, cabeceras):
+    cliente_tx, _ = cliente_reversible
+    creado = cliente_tx.post("/api/clientes", headers=cabeceras, json={
+        "nombre": "Rosa Quispe", "dni": " 45678912 ", "telefono": "955 111 222"})
+    assert creado.status_code == 201, creado.text
+    assert creado.json()["dni"] == "45678912"
+
+    for filtro in ("dni=45678912", "celular=955111222", "celular=%2B51%20955-111-222"):
+        encontrados = cliente_tx.get(f"/api/clientes?{filtro}", headers=cabeceras).json()
+        assert [c["nombre"] for c in encontrados] == ["Rosa Quispe"], filtro
+    assert cliente_tx.get("/api/clientes?dni=11111111", headers=cabeceras).json() == []
+    assert cliente_tx.get("/api/clientes?buscar=4567891", headers=cabeceras).json()[0]["dni"] == "45678912"
+
+
+@pytest.mark.parametrize("dni", ["1234567", "123456789", "1234567A"])
+def test_dni_debe_tener_ocho_digitos(cabeceras, dni):
+    respuesta = cliente.post("/api/clientes", headers=cabeceras, json={"nombre": "X", "dni": dni})
+    assert respuesta.status_code == 422
+
+
+def test_dni_repetido_se_rechaza_con_un_mensaje_claro(cliente_reversible, cabeceras):
+    cliente_tx, _ = cliente_reversible
+    datos = {"nombre": "Primero", "dni": "70000001"}
+    assert cliente_tx.post("/api/clientes", headers=cabeceras, json=datos).status_code == 201
+    repetido = cliente_tx.post("/api/clientes", headers=cabeceras, json={**datos, "nombre": "Segundo"})
+    assert repetido.status_code == 409 and "DNI" in repetido.json()["detail"]
+    # Sin DNI se pueden registrar varios.
+    for nombre in ("Sin DNI 1", "Sin DNI 2"):
+        assert cliente_tx.post("/api/clientes", headers=cabeceras, json={"nombre": nombre, "dni": ""}).status_code == 201
+
+
+def test_ventas_y_clientes_se_filtran_por_fecha(cliente_reversible, cabeceras, dos_productos):
+    cliente_tx, conexion = cliente_reversible
+    comprador = cliente_tx.post("/api/clientes", headers=cabeceras, json={"nombre": "Fecha pytest", "dni": "70000002"}).json()
+    venta = _venta(cliente_tx, cabeceras, (dos_productos[0], 1), cliente_id=comprador["id"]).json()
+    assert venta["cliente_dni"] == "70000002"
+    # La venta pasa al 2 de enero de 2020 (hora local del negocio).
+    conexion.execute(text("UPDATE ventas SET fecha = '2020-01-02 23:30' WHERE id = :id"), {"id": venta["id"]})
+
+    def ids_ventas(consulta):
+        return [v["id"] for v in cliente_tx.get(f"/api/ventas?{consulta}", headers=cabeceras).json()]
+
+    assert ids_ventas("desde=2020-01-02&hasta=2020-01-02") == [venta["id"]]
+    assert venta["id"] not in ids_ventas("desde=2020-01-03")
+    assert venta["id"] not in ids_ventas("hasta=2020-01-01")
+    assert venta["id"] in ids_ventas("buscar=70000002")
+    assert cliente_tx.get("/api/ventas?desde=2020-01-05&hasta=2020-01-01", headers=cabeceras).status_code == 422
+
+    def nombres_clientes(consulta):
+        return [c["nombre"] for c in cliente_tx.get(f"/api/clientes?{consulta}", headers=cabeceras).json()]
+
+    assert nombres_clientes("desde=2020-01-01&hasta=2020-01-31") == ["Fecha pytest"]
+    assert "Fecha pytest" not in nombres_clientes("desde=2020-02-01")

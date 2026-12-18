@@ -1,6 +1,7 @@
 import uuid
+from datetime import date
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from aplicacion.api.dependencias import SesionBD, UsuarioActual, UsuarioAdministrador
 from aplicacion.esquemas.ventas import (
@@ -25,6 +26,8 @@ def listar(
     sesion: SesionBD, _: UsuarioActual,
     buscar: str | None = None,
     estado: EstadoVenta | None = None,
+    desde: date | None = Query(default=None, description="Desde este día (incluido)"),
+    hasta: date | None = Query(default=None, description="Hasta este día (incluido)"),
     limite: int = Query(default=200, ge=1, le=2000),
     desplazamiento: int = Query(default=0, ge=0),
 ):
@@ -34,7 +37,10 @@ def listar(
         if texto.upper().startswith("V-"):
             texto = texto[2:]
         patron = patron_busqueda(texto)
-    return [servicio.a_publica(v) for v in repositorio.listar(sesion, patron, estado, limite, desplazamiento)]
+    if desde and hasta and desde > hasta:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "La fecha «desde» no puede ser posterior a «hasta».")
+    ventas = repositorio.listar(sesion, patron, estado, limite, desplazamiento, desde, hasta)
+    return [servicio.a_publica(v) for v in ventas]
 
 
 @enrutador.get("/resumen", response_model=ResumenVentas)

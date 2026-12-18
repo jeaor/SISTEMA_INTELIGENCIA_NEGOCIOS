@@ -13,6 +13,7 @@ const REPORTES = {
             { titulo: 'Código', valor: (v) => v.codigo },
             { titulo: 'Fecha', valor: (v) => BI.fecha(v.fecha) },
             { titulo: 'Cliente', valor: (v) => v.cliente || 'Público general' },
+            { titulo: 'DNI', valor: (v) => v.cliente_dni || '' },
             { titulo: 'Método de pago', valor: (v) => BI.metodoPago(v.metodo_pago) },
             { titulo: 'Estado', valor: (v) => v.estado },
             { titulo: 'Descuento (S/)', valor: (v) => v.descuento.toFixed(2), numero: true },
@@ -24,7 +25,8 @@ const REPORTES = {
         filas: await BI.apiTodo('/ventas', { estado: 'pendiente' }),
         columnas: [
             { titulo: 'Cliente', valor: (v) => v.cliente || 'Público general' },
-            { titulo: 'Teléfono', valor: (v) => v.cliente_telefono || '' },
+            { titulo: 'DNI', valor: (v) => v.cliente_dni || '' },
+            { titulo: 'Celular', valor: (v) => v.cliente_telefono || '' },
             { titulo: 'Venta', valor: (v) => v.codigo },
             { titulo: 'Fecha', valor: (v) => BI.fecha(v.fecha, false) },
             { titulo: 'Días', valor: (v) => Math.floor((Date.now() - new Date(v.fecha)) / 86400000), numero: true },
@@ -38,8 +40,9 @@ const REPORTES = {
         filas: await BI.apiTodo('/clientes'),
         columnas: [
             { titulo: 'Nombre', valor: (c) => c.nombre },
+            { titulo: 'DNI', valor: (c) => c.dni || '' },
+            { titulo: 'Celular', valor: (c) => c.telefono || '' },
             { titulo: 'Email', valor: (c) => c.email || '' },
-            { titulo: 'Teléfono', valor: (c) => c.telefono || '' },
             { titulo: 'Compras', valor: (c) => c.compras, numero: true },
             { titulo: 'Última compra', valor: (c) => (c.ultima_compra ? BI.fecha(c.ultima_compra, false) : '') },
             { titulo: 'Total gastado (S/)', valor: (c) => c.total_gastado.toFixed(2), numero: true },

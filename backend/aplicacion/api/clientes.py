@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Query, status
 
@@ -14,11 +15,18 @@ enrutador = APIRouter(prefix="/clientes", tags=["Clientes"])
 @enrutador.get("", response_model=list[ClienteListado])
 def listar(
     sesion: SesionBD, _: UsuarioActual, buscar: str | None = None,
+    dni: str | None = Query(default=None, pattern=r"^\d{8}$", description="DNI exacto"),
+    celular: str | None = Query(default=None, pattern=r"^\+?[\d\s-]{6,20}$", description="Celular exacto"),
+    desde: date | None = Query(default=None, description="Compraron desde este día"),
+    hasta: date | None = Query(default=None, description="Compraron hasta este día"),
     limite: int = Query(default=500, ge=1, le=1000),
     desplazamiento: int = Query(default=0, ge=0),
 ):
     patron = patron_busqueda(buscar) if buscar and buscar.strip() else None
-    return estadisticas.listar_clientes(sesion, patron, limite, desplazamiento)
+    solo_digitos = "".join(c for c in celular if c.isdigit()) if celular else None
+    return estadisticas.listar_clientes(
+        sesion, patron, limite, desplazamiento, dni=dni, celular=solo_digitos, desde=desde, hasta=hasta,
+    )
 
 
 @enrutador.get("/resumen", response_model=ResumenClientes)
@@ -28,16 +36,17 @@ def resumen(sesion: SesionBD, _: UsuarioActual):
 
 @enrutador.post("", status_code=status.HTTP_201_CREATED, response_model=ClienteListado)
 def crear(datos: ClienteCrear, sesion: SesionBD, _: UsuarioActual):
+    """Registra al cliente que está comprando (desde Ventas)."""
     cliente = servicio.crear_cliente(sesion, datos)
     return ClienteListado(
-        id=cliente.id, nombre=cliente.nombre, email=cliente.email, telefono=cliente.telefono,
+        id=cliente.id, nombre=cliente.nombre, dni=cliente.dni, email=cliente.email, telefono=cliente.telefono,
         created_at=cliente.created_at, compras=0, ultima_compra=None, total_gastado=0, deuda=0,
     )
 
 
 @enrutador.put("/{cliente_id}", status_code=status.HTTP_204_NO_CONTENT)
 def actualizar(cliente_id: uuid.UUID, datos: ClienteCrear, sesion: SesionBD, _: UsuarioActual):
-    """Corrige nombre, correo o teléfono. Igual que al crearlo, lo puede hacer un vendedor."""
+    """Corrige nombre, DNI, correo o teléfono. Igual que al crearlo, lo puede hacer un vendedor."""
     servicio.actualizar_cliente(sesion, cliente_id, datos)
 
 

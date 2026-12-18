@@ -1,10 +1,13 @@
 // scripts/clientes.js
-// Gestión de clientes: KPIs, listado con historial de compras, alta, edición y baja.
+// Clientes: KPIs, listado con historial de compras y deudas, edición y baja.
+// Los clientes se registran desde Ventas, al identificar a quien compra.
 
 lucide.createIcons();
 
 const tablaClientes = document.getElementById('tablaClientes');
 const buscarCliente = document.getElementById('buscarCliente');
+const filtroDesde = document.getElementById('filtroDesde');
+const filtroHasta = document.getElementById('filtroHasta');
 const COLUMNAS = 5;
 const LIMITE = 500;
 
@@ -27,13 +30,21 @@ function iniciales(nombre) {
 }
 
 function filtrosActuales() {
-    const texto = buscarCliente.value.trim();
-    return texto ? { buscar: texto } : {};
+    const filtros = {};
+    if (buscarCliente.value.trim()) filtros.buscar = buscarCliente.value.trim();
+    if (filtroDesde.value) filtros.desde = filtroDesde.value;
+    if (filtroHasta.value) filtros.hasta = filtroHasta.value;
+    return filtros;
 }
 
 async function cargarClientes() {
     const filtros = filtrosActuales();
-    const texto = filtros.buscar;
+    const filtrando = Object.keys(filtros).length > 0;
+    if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) {
+        BI.filaEstado(tablaClientes, COLUMNAS, 'vacio', 'Revisa las fechas',
+            'La primera fecha no puede ser posterior a la segunda.');
+        return;
+    }
 
     BI.filaEstado(tablaClientes, COLUMNAS, 'cargando');
     try {
@@ -46,8 +57,9 @@ async function cargarClientes() {
 
     if (!clientesMostrados.length) {
         BI.filaEstado(tablaClientes, COLUMNAS, 'vacio',
-            texto ? 'Ningún cliente coincide con la búsqueda' : 'Aún no hay clientes registrados',
-            texto ? 'Prueba con otro nombre, correo o teléfono.' : 'Pulsa «Agregar Cliente» para registrar el primero.');
+            filtrando ? 'Ningún cliente coincide con la búsqueda' : 'Aún no hay clientes registrados',
+            filtrando ? 'Prueba con otro nombre, DNI, celular o rango de fechas.'
+                : 'Se registran en Ventas: al hacer una venta, busca al cliente por su DNI o celular.');
         return;
     }
 
@@ -63,8 +75,8 @@ async function cargarClientes() {
                 </div>
             </td>
             <td class="px-6 py-4">
-                <p class="text-slate-600">${BI.escapar(c.email || '—')}</p>
-                <p class="text-xs text-slate-400">${BI.escapar(c.telefono || '')}</p>
+                <p class="text-slate-600">${c.dni ? `DNI ${BI.escapar(c.dni)}` : '<span class="text-slate-400">Sin DNI</span>'}</p>
+                <p class="text-xs text-slate-400">${BI.escapar([c.telefono, c.email].filter(Boolean).join(' · '))}</p>
             </td>
             <td class="px-6 py-4 text-slate-600">${c.ultima_compra ? BI.fecha(c.ultima_compra) : 'Sin compras'}</td>
             <td class="px-6 py-4">
@@ -116,6 +128,7 @@ async function exportarClientes() {
     }
     BI.descargarCsv(`clientes_${BI.hoy()}.csv`, [
         { titulo: 'Nombre', valor: (c) => c.nombre },
+        { titulo: 'DNI', valor: (c) => c.dni || '' },
         { titulo: 'Email', valor: (c) => c.email || '' },
         { titulo: 'Teléfono', valor: (c) => c.telefono || '' },
         { titulo: 'Compras', valor: (c) => c.compras },
@@ -125,24 +138,22 @@ async function exportarClientes() {
     ], filas);
 }
 
-// ---------------------------------------------------- Nuevo cliente y edición
+// ------------------------------------------------------ Corregir datos
 
 const modal = BI.crearModal('modalCliente', 'formCliente');
-let clienteEnEdicion = null; // null = se está creando uno nuevo
+let clienteEnEdicion = null;
 
-function abrirFormulario(cliente) {
-    clienteEnEdicion = cliente;
-    document.getElementById('tituloCliente').textContent = cliente ? 'Editar Cliente' : 'Registrar Nuevo Cliente';
-    document.getElementById('cliNombre').value = cliente?.nombre || '';
-    document.getElementById('cliEmail').value = cliente?.email || '';
-    document.getElementById('cliTelefono').value = cliente?.telefono || '';
+function editarCliente(id) {
+    clienteEnEdicion = clientesMostrados.find((c) => c.id === id);
+    document.getElementById('cliNombre').value = clienteEnEdicion.nombre;
+    document.getElementById('cliDni').value = clienteEnEdicion.dni || '';
+    document.getElementById('cliEmail').value = clienteEnEdicion.email || '';
+    document.getElementById('cliTelefono').value = clienteEnEdicion.telefono || '';
     modal.abrir();
 }
 
-const abrirModalCliente = () => abrirFormulario(null);
-const editarCliente = (id) => abrirFormulario(clientesMostrados.find((c) => c.id === id));
 const cerrarModalCliente = () => modal.cerrar();
-BI.registrarAcciones({ abrirModalCliente, editarCliente, cerrarModalCliente });
+BI.registrarAcciones({ cerrarModalCliente });
 
 async function guardarCliente() {
     const formulario = document.getElementById('formCliente');
@@ -151,14 +162,13 @@ async function guardarCliente() {
     const valor = (id) => document.getElementById(id).value.trim();
     const datos = {
         nombre: valor('cliNombre'),
+        dni: valor('cliDni') || null,
         email: valor('cliEmail') || null,
         telefono: valor('cliTelefono') || null,
     };
     try {
         await BI.conBotonOcupado(document.getElementById('btnGuardarCliente'),
-            () => (clienteEnEdicion
-                ? BI.api(`/clientes/${clienteEnEdicion.id}`, { metodo: 'PUT', datos })
-                : BI.api('/clientes', { metodo: 'POST', datos })));
+            () => BI.api(`/clientes/${clienteEnEdicion.id}`, { metodo: 'PUT', datos }));
         cerrarModalCliente();
         await recargar();
     } catch (error) {
@@ -167,6 +177,8 @@ async function guardarCliente() {
 }
 
 buscarCliente.addEventListener('input', BI.demorar(cargarClientes));
+filtroDesde.addEventListener('change', cargarClientes);
+filtroHasta.addEventListener('change', cargarClientes);
 document.getElementById('btnExportar').addEventListener('click', exportarClientes);
 
 recargar();

@@ -179,15 +179,21 @@
             <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                 
                 <!-- Barra de Búsqueda y Filtros -->
-                <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <div class="relative w-full sm:w-96">
+                <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row justify-between lg:items-center gap-4">
+                    <div class="relative w-full lg:w-72 lg:shrink-0">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
                         </div>
-                        <input id="buscarVenta" type="search" placeholder="Buscar por código (V-…) o cliente..." 
+                        <input id="buscarVenta" type="search" placeholder="Código, cliente, DNI o celular..." title="Buscar por código (V-…), nombre del cliente, DNI o celular" 
                             class="block w-full pl-10 pr-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-sm">
                     </div>
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto">
+                        <div class="flex items-center gap-2 w-full sm:w-auto" role="group" aria-label="Filtrar por fecha">
+                            <label for="filtroDesde" class="text-xs text-slate-500 shrink-0">Desde</label>
+                            <input id="filtroDesde" type="date" class="flex-1 min-w-0 sm:flex-none px-2 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                            <label for="filtroHasta" class="text-xs text-slate-500 shrink-0">Hasta</label>
+                            <input id="filtroHasta" type="date" class="flex-1 min-w-0 sm:flex-none px-2 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
                         <select id="filtroEstado" class="px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 bg-white w-full sm:w-auto outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="">Todos los estados</option>
                             <option value="completado">Completado</option>
@@ -253,10 +259,17 @@
                 <div data-paso="2" hidden class="h-full overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-[1fr_24rem]">
                     <div class="p-6 space-y-5 lg:overflow-y-auto">
                         <div>
-                            <label for="ventaCliente" class="block text-sm font-medium text-slate-700 mb-1">Cliente</label>
-                            <select id="ventaCliente" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
-                                <option value="">Público general (sin cliente)</option>
-                            </select>
+                            <label for="ventaDocumento" class="block text-sm font-medium text-slate-700 mb-1">Cliente <span class="font-normal text-slate-400">(opcional)</span></label>
+                            <div class="flex gap-2">
+                                <input id="ventaDocumento" type="text" inputmode="numeric" autocomplete="off" maxlength="16"
+                                    placeholder="DNI o celular del cliente" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
+                                <button type="button" id="btnBuscarCliente" data-al-pulsar="buscarClienteVenta"
+                                    class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+                                    <i data-lucide="search" class="w-4 h-4"></i>Buscar</button>
+                            </div>
+                            <p class="mt-1 text-xs text-slate-400">DNI de 8 dígitos o celular de 9. Si lo dejas vacío, la venta es para «Público general».</p>
+                            <!-- Cliente encontrado, varios para elegir o formulario para registrarlo: lo completa ventas.js -->
+                            <div id="ventaClienteResultado" class="mt-3" aria-live="polite"></div>
                         </div>
                         <div>
                             <label for="ventaMetodo" class="block text-sm font-medium text-slate-700 mb-1">Método de pago</label>

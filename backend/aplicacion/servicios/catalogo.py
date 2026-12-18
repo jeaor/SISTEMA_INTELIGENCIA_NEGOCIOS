@@ -16,6 +16,14 @@ from aplicacion.servicios.errores import Conflicto, ErrorNegocio, NoEncontrado
 CAMPOS_OPCIONALES = {"costo", "descripcion", "categoria_id"}
 
 
+def _cliente_repetido(error: IntegrityError) -> Conflicto:
+    """Explica qué dato ya pertenece a otro cliente."""
+    restriccion = getattr(getattr(error.orig, "diag", None), "constraint_name", "") or ""
+    if "dni" in restriccion:
+        return Conflicto("Ya hay un cliente registrado con ese DNI. Búscalo por su DNI.")
+    return Conflicto("Ya existe un cliente con ese correo electrónico.")
+
+
 def crear_cliente(sesion: Session, datos: ClienteCrear) -> Cliente:
     cliente = Cliente(**datos.model_dump())
     sesion.add(cliente)
@@ -23,7 +31,7 @@ def crear_cliente(sesion: Session, datos: ClienteCrear) -> Cliente:
         sesion.commit()
     except IntegrityError as error:
         sesion.rollback()
-        raise Conflicto("Ya existe un cliente con ese correo electrónico.") from error
+        raise _cliente_repetido(error) from error
     sesion.refresh(cliente)
     return cliente
 
@@ -38,7 +46,7 @@ def actualizar_cliente(sesion: Session, cliente_id: uuid.UUID, datos: ClienteCre
         sesion.commit()
     except IntegrityError as error:
         sesion.rollback()
-        raise Conflicto("Ya existe un cliente con ese correo electrónico.") from error
+        raise _cliente_repetido(error) from error
 
 
 def eliminar_cliente(sesion: Session, cliente_id: uuid.UUID) -> None:

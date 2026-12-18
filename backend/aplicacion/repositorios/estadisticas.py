@@ -5,6 +5,8 @@ de modo que now() y date_trunc() trabajan con días y meses locales. Las ventas
 anuladas nunca cuentan como ingreso.
 """
 
+from datetime import date
+
 from sqlalchemy import RowMapping, text
 from sqlalchemy.orm import Session
 
@@ -158,13 +160,38 @@ def ranking_productos(sesion: Session, unidad: str, puntos: int, limite: int = 1
     """), {"puntos": puntos, "limite": limite}).mappings())
 
 
-def listar_clientes(sesion: Session, patron: str | None, limite: int, desplazamiento: int) -> list[RowMapping]:
-    filtro = ""
+# Solo los dígitos del celular, sin espacios, guiones ni el +51 del inicio.
+CELULAR = "right(regexp_replace(coalesce(c.telefono, ''), '[^0-9]', '', 'g'), 9)"
+
+
+def listar_clientes(
+    sesion: Session, patron: str | None, limite: int, desplazamiento: int, *,
+    dni: str | None = None, celular: str | None = None,
+    desde: date | None = None, hasta: date | None = None,
+) -> list[RowMapping]:
+    """Clientes con su historial. dni y celular buscan exacto (Ventas los usa
+    para reconocer al cliente que está comprando); desde y hasta dejan solo a
+    quienes compraron en esas fechas (incluidas)."""
+    condiciones = []
     if patron:
-        filtro = """WHERE c.nombre ILIKE :patron OR c.email ILIKE :patron
-                       OR c.telefono ILIKE :patron"""
+        condiciones.append("""(c.nombre ILIKE :patron OR c.email ILIKE :patron
+                       OR c.telefono ILIKE :patron OR c.dni ILIKE :patron)""")
+    if dni:
+        condiciones.append("c.dni = :dni")
+    if celular:
+        condiciones.append(f"{CELULAR} = right(:celular, 9)")
+    if desde or hasta:
+        condiciones.append(f"""EXISTS (
+            SELECT 1 FROM ventas v WHERE v.cliente_id = c.id AND {VENTA_VALIDA}
+              AND (CAST(:desde AS date) IS NULL OR v.fecha >= CAST(:desde AS date))
+              AND (CAST(:hasta AS date) IS NULL OR v.fecha < CAST(:hasta AS date) + 1))""")
+    filtro = f"WHERE {' AND '.join(condiciones)}" if condiciones else ""
+    parametros = {
+        "patron": patron, "dni": dni, "celular": celular, "desde": desde, "hasta": hasta,
+        "limite": limite, "desplazamiento": desplazamiento,
+    }
     return list(sesion.execute(text(f"""
-        SELECT c.id, c.nombre, c.email, c.telefono, c.created_at,
+        SELECT c.id, c.nombre, c.dni, c.email, c.telefono, c.created_at,
                count(v.id)                AS compras,
                max(v.fecha)               AS ultima_compra,
                coalesce(sum(v.total), 0)  AS total_gastado,
@@ -175,7 +202,7 @@ def listar_clientes(sesion: Session, patron: str | None, limite: int, desplazami
         GROUP BY c.id
         ORDER BY c.nombre, c.id
         LIMIT :limite OFFSET :desplazamiento
-    """), {"patron": patron, "limite": limite, "desplazamiento": desplazamiento}).mappings())
+    """), parametros).mappings())
 
 
 def resumen_clientes(sesion: Session) -> RowMapping:
