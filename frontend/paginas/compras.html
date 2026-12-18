@@ -96,7 +96,7 @@
                         <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
                     </div>
                 </div>
-                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                <button data-al-pulsar="logout" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -110,7 +110,7 @@
                 <h1 class="text-xl font-bold text-slate-800">Compras</h1>
                 <p class="text-xs text-slate-500">Registra la mercadería que recibes: suma el stock y actualiza el costo.</p>
             </div>
-            <button onclick="abrirModalCompra()" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm"><i data-lucide="plus" class="w-4 h-4"></i> Nueva Compra</button>
+            <button data-al-pulsar="abrirModalCompra" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm"><i data-lucide="plus" class="w-4 h-4"></i> Nueva Compra</button>
         </header>
 
         <div class="flex-1 overflow-y-auto p-8 no-scrollbar">
@@ -120,7 +120,7 @@
                         <h2 class="font-bold text-slate-800">Historial de compras</h2>
                         <p class="text-xs text-slate-500 mt-1">Cada compra también queda en el historial de stock.</p>
                     </div>
-                    <button onclick="exportarCompras()" class="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition"><i data-lucide="download" class="w-4 h-4"></i> Exportar</button>
+                    <button data-al-pulsar="exportarCompras" class="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition"><i data-lucide="download" class="w-4 h-4"></i> Exportar</button>
                 </div>
                 <table class="w-full text-left text-sm">
                     <thead class="bg-slate-50 text-slate-500"><tr><th class="px-6 py-3 font-medium">Fecha</th><th class="px-6 py-3 font-medium">Proveedor</th><th class="px-6 py-3 font-medium">Comprobante</th><th class="px-6 py-3 font-medium">Productos</th><th class="px-6 py-3 font-medium text-right">Total</th><th class="px-6 py-3 font-medium text-right">Acciones</th></tr></thead>
@@ -133,7 +133,7 @@
                         <h2 class="font-bold text-slate-800">Proveedores</h2>
                         <p class="text-xs text-slate-500 mt-1">A quién le compras.</p>
                     </div>
-                    <button onclick="editarProveedor()" class="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition"><i data-lucide="plus" class="w-4 h-4"></i> Agregar proveedor</button>
+                    <button data-al-pulsar="editarProveedor" class="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition"><i data-lucide="plus" class="w-4 h-4"></i> Agregar proveedor</button>
                 </div>
                 <table class="w-full text-left text-sm">
                     <thead class="bg-slate-50 text-slate-500"><tr><th class="px-6 py-3 font-medium">Nombre</th><th class="px-6 py-3 font-medium">RUC</th><th class="px-6 py-3 font-medium">Teléfono</th><th class="px-6 py-3 font-medium text-right">Acciones</th></tr></thead>
@@ -151,7 +151,7 @@
                     <h3 id="tituloCompra" data-titulo class="font-bold text-slate-800 text-lg">Productos que recibes</h3>
                     <p data-numero-paso class="text-sm text-slate-500">Paso 1 de 2</p>
                 </div>
-                <button type="button" onclick="modal.cerrar()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-al-pulsar="cerrarModalCompra" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
             <form id="formCompra" class="flex-1 min-h-0">
@@ -195,12 +195,12 @@
                     <p class="text-2xl font-bold text-slate-800"><span class="text-sm font-medium text-slate-600">Total</span> <span id="compraTotal" aria-live="polite">S/ 0.00</span></p>
                 </div>
                 <div data-paso="1" class="flex gap-3">
-                    <button type="button" onclick="modal.cerrar()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
-                    <button type="button" id="btnContinuar" onclick="continuarAlProveedor()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Continuar</button>
+                    <button type="button" data-al-pulsar="cerrarModalCompra" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                    <button type="button" id="btnContinuar" data-al-pulsar="continuarAlProveedor" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Continuar</button>
                 </div>
                 <div data-paso="2" hidden class="flex gap-3">
-                    <button type="button" onclick="mostrarPaso(1)" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
-                    <button type="button" id="btnGuardarCompra" onclick="guardarCompra()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar compra</button>
+                    <button type="button" data-al-pulsar="volverAlPaso1" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
+                    <button type="button" id="btnGuardarCompra" data-al-pulsar="guardarCompra" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar compra</button>
                 </div>
             </div>
         </div>

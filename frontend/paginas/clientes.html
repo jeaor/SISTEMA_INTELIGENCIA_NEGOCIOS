@@ -96,7 +96,7 @@
                         <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
                     </div>
                 </div>
-                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                <button data-al-pulsar="logout" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -115,7 +115,7 @@
             
             <div class="flex items-center gap-4">
                 <!-- Botón de Agregar Cliente (Ahora con onclick) -->
-                <button onclick="abrirModalCliente()" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                <button data-al-pulsar="abrirModalCliente" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     Agregar Cliente
                 </button>
@@ -201,7 +201,7 @@
             <!-- Cabecera del Modal -->
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 id="tituloCliente" class="font-bold text-slate-800">Registrar Nuevo Cliente</h3>
-                <button onclick="cerrarModalCliente()" class="text-slate-400 hover:text-slate-600 transition">
+                <button data-al-pulsar="cerrarModalCliente" class="text-slate-400 hover:text-slate-600 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -226,8 +226,8 @@
 
             <!-- Footer del Modal -->
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button onclick="cerrarModalCliente()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
-                <button id="btnGuardarCliente" onclick="guardarCliente()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar Cliente</button>
+                <button data-al-pulsar="cerrarModalCliente" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button id="btnGuardarCliente" data-al-pulsar="guardarCliente" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar Cliente</button>
             </div>
         </div>
     </div>

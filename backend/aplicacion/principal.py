@@ -26,14 +26,20 @@ aplicacion = FastAPI(
     openapi_url="/openapi.json" if _documentacion else None,
 )
 
-# Qué puede cargar y a dónde puede conectarse el navegador en estas páginas. Lo
-# principal es connect-src e img-src 'self': aunque alguien lograra meter código
-# en una página, no podría enviar la sesión ni los datos a otro servidor.
-# 'unsafe-inline' en script-src sigue haciendo falta por los onclick="..." de
-# los HTML; al pasarlos a los .js se puede quitar.
+# Qué puede cargar y a dónde puede conectarse el navegador en estas páginas:
+# - script-src 'self': solo se ejecutan los .js del propio sistema. El código
+#   escrito dentro del HTML (onclick="...", <script>...</script>) se bloquea, así
+#   que un texto malicioso guardado como nombre de cliente o producto no puede
+#   ejecutarse aunque llegara a la página. Los botones usan data-al-pulsar.
+# - connect-src e img-src 'self': aunque alguien lograra ejecutar código, no
+#   podría enviar la sesión ni los datos a otro servidor.
+# - frame-ancestors 'self': otro sitio no puede mostrar el sistema dentro de su
+#   página para engañar al usuario (el ticket usa un marco del mismo sitio).
+# style-src conserva 'unsafe-inline' porque Tailwind genera los estilos en el
+# navegador; al compilarlo a un .css se puede quitar.
 POLITICA_CONTENIDO = "; ".join([
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -41,13 +47,13 @@ POLITICA_CONTENIDO = "; ".join([
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    "frame-ancestors 'self'",
 ])
 
 CABECERAS_SEGURIDAD = {
     "Content-Security-Policy": POLITICA_CONTENIDO,
     "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
+    "X-Frame-Options": "SAMEORIGIN",
     "Referrer-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
     "Cross-Origin-Opener-Policy": "same-origin",

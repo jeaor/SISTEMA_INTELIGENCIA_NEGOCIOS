@@ -489,9 +489,9 @@
     // Botón de acción que solo puede usar el administrador. Para otros roles se
     // muestra atenuado y desactivado, con un aviso al pasar el cursor que
     // explica por qué (el servidor también rechaza la acción).
-    function botonSoloAdmin({ icono, titulo, alPulsar, colorHover = 'rose' }) {
+    function botonSoloAdmin({ icono, titulo, accion, argumento, colorHover = 'rose' }) {
         if (esAdmin()) {
-            return `<button onclick="${alPulsar}" title="${escapar(titulo)}"
+            return `<button type="button" ${atributosAccion(accion, argumento)} title="${escapar(titulo)}"
                 class="p-1.5 text-slate-400 hover:text-${colorHover}-600 hover:bg-${colorHover}-50 rounded-lg transition">
                 <i data-lucide="${icono}" class="w-4 h-4"></i></button>`;
         }
@@ -652,12 +652,67 @@
         agregarVerContrasena();
     });
 
+    // ------------------------------------------------- Acciones de los botones
+    //
+    // Los HTML no llevan onclick="...": el navegador tiene prohibido ejecutar
+    // código escrito dentro del HTML (Content-Security-Policy del servidor). En
+    // su lugar, cada botón dice qué función llamar:
+    //
+    //   <button data-al-pulsar="guardarVenta">               -> guardarVenta()
+    //   <button data-al-pulsar="verHistorial" data-argumento="ID">  -> verHistorial('ID')
+    //   <form data-al-enviar="guardarStock">  -> evita recargar la página y llama guardarStock()
+    //
+    // El nombre se busca primero entre las acciones registradas con
+    // BI.registrarAcciones({ nombre: funcion }) y después entre las funciones
+    // globales (las declaradas con "function nombre() {}" en los scripts).
+
+    const accionesRegistradas = { logout };
+
+    function registrarAcciones(acciones) {
+        Object.assign(accionesRegistradas, acciones);
+    }
+
+    // Solo recibe los data-argumento: igual que onclick="funcion()" antes, sin
+    // el evento (algunas funciones tienen parámetros con valor por defecto).
+    function ejecutarAccion(nombre, elemento) {
+        const funcion = Object.hasOwn(accionesRegistradas, nombre)
+            ? accionesRegistradas[nombre]
+            : window[nombre];
+        if (typeof funcion !== 'function') {
+            console.error(`No existe la acción «${nombre}» para`, elemento);
+            return;
+        }
+        const argumentos = ['argumento', 'argumento2']
+            .filter((clave) => clave in elemento.dataset)
+            .map((clave) => elemento.dataset[clave]);
+        return funcion(...argumentos);
+    }
+
+    // Atributos para un botón creado desde JavaScript, ya escapados.
+    function atributosAccion(accion, ...argumentos) {
+        const extra = argumentos.filter((a) => a !== undefined)
+            .map((a, i) => ` data-argumento${i ? i + 1 : ''}="${escapar(a)}"`).join('');
+        return `data-al-pulsar="${escapar(accion)}"${extra}`;
+    }
+
+    document.addEventListener('click', (evento) => {
+        const elemento = evento.target.closest('[data-al-pulsar]');
+        if (elemento && !elemento.disabled) ejecutarAccion(elemento.dataset.alPulsar, elemento);
+    });
+
+    document.addEventListener('submit', (evento) => {
+        const formulario = evento.target.closest('form[data-al-enviar]');
+        if (!formulario) return;
+        evento.preventDefault();
+        ejecutarAccion(formulario.dataset.alEnviar, formulario);
+    });
+
     // Funciones globales usadas por las páginas.
     window.logout = logout;
     window.BI = {
         api, apiTodo, hoy, filaLimite, guardarSesion, obtenerUsuario, esAdmin, irA,
         moneda, numero, fecha, fechaCorta, metodoPago, escapar, insigniaEstado,
         filaEstado, panelEstado, prepararLienzo, ponerKpi, mensajeCarga,
-        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, mostrarPaso, enfocarConTeclado, formulario, confirmar, avisar, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, METODOS_PAGO,
+        refrescarIconos, demorar, descargarCsv, descargarArchivo, crearModal, mostrarPaso, enfocarConTeclado, formulario, confirmar, avisar, enlaceWhatsapp, conBotonOcupado, botonSoloAdmin, registrarAcciones, atributosAccion, METODOS_PAGO,
     };
 })();

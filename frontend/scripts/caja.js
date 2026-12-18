@@ -36,7 +36,7 @@ function pintarCaja() {
                     <h2 class="font-bold text-slate-800 text-lg">Tu caja está cerrada</h2>
                     <p class="text-sm text-slate-500 mt-1">Ábrela al empezar el día con el efectivo que tienes para dar vuelto. Mientras esté cerrada puedes vender, pero el efectivo no se suma a ninguna caja.</p>
                 </div>
-                <button onclick="abrirCaja()" class="shrink-0 flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition">
+                <button data-al-pulsar="abrirCaja" class="shrink-0 flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition">
                     <i data-lucide="lock-open" class="w-4 h-4"></i> Abrir caja
                 </button>
             </div>`;
@@ -53,9 +53,9 @@ function pintarCaja() {
                 <p class="text-sm text-slate-500 mt-4">Debería haber en efectivo</p>
                 <p class="text-3xl font-bold text-slate-800" id="montoEsperado">${BI.moneda(caja.esperado)}</p>
                 <div class="flex flex-wrap gap-2 mt-5">
-                    <button onclick="moverEfectivo('ingreso')" class="px-3 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Ingresar efectivo</button>
-                    <button onclick="moverEfectivo('retiro')" class="px-3 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Retirar efectivo</button>
-                    <button onclick="cerrarCaja()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition">Cerrar caja</button>
+                    <button data-al-pulsar="moverEfectivo" data-argumento="ingreso" class="px-3 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Ingresar efectivo</button>
+                    <button data-al-pulsar="moverEfectivo" data-argumento="retiro" class="px-3 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition">Retirar efectivo</button>
+                    <button data-al-pulsar="cerrarCaja" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition">Cerrar caja</button>
                 </div>
             </div>
             <dl class="w-full lg:w-80 divide-y divide-slate-100">

@@ -96,7 +96,7 @@
                         <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
                     </div>
                 </div>
-                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                <button data-al-pulsar="logout" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -144,10 +144,10 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
-                        <button onclick="generarReporte('Ventas', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Ventas" data-argumento2="Excel" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
                         </button>
-                        <button onclick="generarReporte('Ventas', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Ventas" data-argumento2="PDF" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-text" class="w-4 h-4"></i> PDF
                         </button>
                     </div>
@@ -165,10 +165,10 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
-                        <button onclick="generarReporte('Clientes', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Clientes" data-argumento2="Excel" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
                         </button>
-                        <button onclick="generarReporte('Clientes', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Clientes" data-argumento2="PDF" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-text" class="w-4 h-4"></i> PDF
                         </button>
                     </div>
@@ -186,10 +186,10 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
-                        <button onclick="generarReporte('Inventario', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Inventario" data-argumento2="Excel" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
                         </button>
-                        <button onclick="generarReporte('Inventario', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Inventario" data-argumento2="PDF" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-text" class="w-4 h-4"></i> PDF
                         </button>
                     </div>
@@ -207,10 +207,10 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
-                        <button onclick="generarReporte('Análisis Financiero', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Análisis Financiero" data-argumento2="Excel" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
                         </button>
-                        <button onclick="generarReporte('Análisis Financiero', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Análisis Financiero" data-argumento2="PDF" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-text" class="w-4 h-4"></i> PDF
                         </button>
                     </div>
@@ -228,10 +228,10 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 mt-4 pt-4 border-t border-slate-100">
-                        <button onclick="generarReporte('Cuentas por Cobrar', 'Excel')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Cuentas por Cobrar" data-argumento2="Excel" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel
                         </button>
-                        <button onclick="generarReporte('Cuentas por Cobrar', 'PDF')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
+                        <button data-al-pulsar="generarReporte" data-argumento="Cuentas por Cobrar" data-argumento2="PDF" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-text" class="w-4 h-4"></i> PDF
                         </button>
                     </div>

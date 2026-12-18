@@ -73,14 +73,14 @@ async function cargarClientes() {
                 ${c.deuda ? `<p class="text-xs font-medium text-amber-700">Debe ${BI.moneda(c.deuda)}</p>` : ''}
             </td>
             <td class="px-6 py-4 text-right whitespace-nowrap">
-                <button onclick="editarCliente('${c.id}')" title="Editar cliente" aria-label="Editar cliente"
+                <button data-al-pulsar="editarCliente" data-argumento="${c.id}" title="Editar cliente" aria-label="Editar cliente"
                     class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
                 ${BI.botonSoloAdmin({
                     icono: 'trash-2',
                     titulo: 'Eliminar cliente',
-                    alPulsar: `eliminarCliente('${c.id}')`,
+                    accion: 'eliminarCliente', argumento: c.id,
                 })}
             </td>
         </tr>`).join('') + BI.filaLimite(COLUMNAS, clientesMostrados.length, LIMITE);
@@ -142,6 +142,7 @@ function abrirFormulario(cliente) {
 const abrirModalCliente = () => abrirFormulario(null);
 const editarCliente = (id) => abrirFormulario(clientesMostrados.find((c) => c.id === id));
 const cerrarModalCliente = () => modal.cerrar();
+BI.registrarAcciones({ abrirModalCliente, editarCliente, cerrarModalCliente });
 
 async function guardarCliente() {
     const formulario = document.getElementById('formCliente');

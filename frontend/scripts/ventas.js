@@ -108,7 +108,7 @@ async function cargarVentas() {
             <td class="px-6 py-4 text-right font-medium text-slate-800">${BI.moneda(v.total)}
                 ${v.saldo ? `<p class="text-xs font-normal text-amber-700">Debe ${BI.moneda(v.saldo)}</p>` : ''}</td>
             <td class="px-6 py-4 text-right">
-                <button onclick="verVenta(ventasMostradas.find((v) => v.id === '${v.id}'))" title="Ver ticket y opciones" aria-label="Ver ticket y opciones de ${v.codigo}"
+                <button data-al-pulsar="verVentaPorId" data-argumento="${v.id}" title="Ver ticket y opciones" aria-label="Ver ticket y opciones de ${v.codigo}"
                     class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                     <i data-lucide="receipt-text" class="w-4 h-4"></i></button>
             </td>
@@ -158,6 +158,10 @@ let productosCargados = false;
 
 // La venta se registra en dos pasos: 1. productos, 2. pago.
 const mostrarPaso = (paso) => BI.mostrarPaso('modalVenta', paso, paso === 1 ? 'Elige los productos' : 'Cliente y pago');
+BI.registrarAcciones({
+    volverAlPaso1: () => mostrarPaso(1),
+    verVentaPorId: (id) => verVenta(ventasMostradas.find((v) => v.id === id)),
+});
 
 function continuarAlPago() {
     if (!carritoValido()) return;

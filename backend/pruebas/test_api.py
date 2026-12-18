@@ -791,9 +791,11 @@ def test_documentacion_de_la_api_apagada_por_defecto():
 def test_respuestas_llevan_cabeceras_de_seguridad(ruta):
     cabeceras = cliente.get(ruta).headers
     politica = cabeceras["Content-Security-Policy"]
-    assert "connect-src 'self'" in politica and "frame-ancestors 'none'" in politica
+    assert "connect-src 'self'" in politica and "frame-ancestors 'self'" in politica
+    # Sin 'unsafe-inline': el navegador no ejecuta código escrito dentro del HTML.
+    assert "script-src 'self';" in politica and "'unsafe-inline'" not in politica.split("script-src")[1].split(";")[0]
     assert cabeceras["X-Content-Type-Options"] == "nosniff"
-    assert cabeceras["X-Frame-Options"] == "DENY"
+    assert cabeceras["X-Frame-Options"] == "SAMEORIGIN"
 
 
 def test_datos_de_la_api_no_se_guardan_en_cache(cabeceras):
@@ -803,3 +805,17 @@ def test_datos_de_la_api_no_se_guardan_en_cache(cabeceras):
 def test_otros_sitios_no_pueden_llamar_a_la_api():
     respuesta = cliente.get("/api/salud", headers={"Origin": "https://sitio-ajeno.com"})
     assert "access-control-allow-origin" not in respuesta.headers
+
+
+def test_el_frontend_no_tiene_codigo_dentro_del_html():
+    """La política del navegador bloquea onclick="..." y <script> sin src: si
+    alguno volviera a aparecer, ese botón dejaría de funcionar."""
+    import re
+    from pathlib import Path
+
+    frontend = Path(__file__).resolve().parents[2] / "frontend"
+    for archivo in [*frontend.rglob("*.html"), *(frontend / "scripts").glob("*.js")]:
+        texto = archivo.read_text(encoding="utf-8")
+        texto = re.sub(r"//.*", "", texto) if archivo.suffix == ".js" else texto
+        assert not re.search(r"\son[a-z]+\s*=\s*[\"']", texto), archivo.name
+        assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", texto), archivo.name

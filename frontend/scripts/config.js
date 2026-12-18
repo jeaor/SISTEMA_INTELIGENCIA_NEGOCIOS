@@ -221,13 +221,13 @@ async function cargarUsuarios() {
         // todas las filas y la papelera siempre cae en la misma columna.
         const acciones = u.id === yo
             ? '<span class="inline-block w-36 text-center text-xs text-slate-400">Tu cuenta</span><span class="inline-block w-8"></span>'
-            : `<button onclick="cambiarRol('${u.id}', '${otroRol}')"
+            : `<button data-al-pulsar="cambiarRol" data-argumento="${u.id}" data-argumento2="${otroRol}"
                    class="w-36 py-1.5 rounded-lg text-xs font-medium text-center transition ${otroRol === 'admin'
                        ? 'text-amber-700 bg-amber-50 hover:bg-amber-100'
                        : 'text-slate-600 bg-slate-100 hover:bg-slate-200'}">
                    ${otroRol === 'admin' ? 'Hacer administrador' : 'Pasar a vendedor'}
                </button>
-               <button onclick="pedirEliminarUsuario('${u.id}')" title="Eliminar cuenta" aria-label="Eliminar cuenta"
+               <button data-al-pulsar="pedirEliminarUsuario" data-argumento="${u.id}" title="Eliminar cuenta" aria-label="Eliminar cuenta"
                    class="w-8 h-8 inline-flex items-center justify-center text-rose-600 bg-rose-50 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition">
                    <i data-lucide="trash-2" class="w-4 h-4"></i>
                </button>`;

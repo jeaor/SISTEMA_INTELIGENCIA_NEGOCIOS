@@ -97,7 +97,7 @@
                         <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
                     </div>
                 </div>
-                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                <button data-al-pulsar="logout" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -116,7 +116,7 @@
             
             <div class="flex items-center gap-4">
                 <!-- Botón de Nueva Venta (Con onclick) -->
-                <button onclick="abrirModalVenta()" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                <button data-al-pulsar="abrirModalVenta" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     Nueva Venta
                 </button>
@@ -229,7 +229,7 @@
                     <h3 id="tituloVenta" data-titulo class="font-bold text-slate-800 text-lg">Elige los productos</h3>
                     <p id="pasoVenta" data-numero-paso class="text-sm text-slate-500">Paso 1 de 2</p>
                 </div>
-                <button type="button" onclick="cerrarModalVenta()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
+                <button type="button" data-al-pulsar="cerrarModalVenta" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -289,12 +289,12 @@
                     <p class="text-2xl font-bold text-slate-800"><span class="text-sm font-medium text-slate-600">Total</span> <span id="ventaTotal" aria-live="polite">S/ 0.00</span></p>
                 </div>
                 <div data-paso="1" class="flex gap-3">
-                    <button type="button" onclick="cerrarModalVenta()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
-                    <button type="button" id="btnContinuar" onclick="continuarAlPago()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Continuar al pago</button>
+                    <button type="button" data-al-pulsar="cerrarModalVenta" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                    <button type="button" id="btnContinuar" data-al-pulsar="continuarAlPago" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Continuar al pago</button>
                 </div>
                 <div data-paso="2" hidden class="flex gap-3">
-                    <button type="button" onclick="mostrarPaso(1)" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
-                    <button type="button" id="btnGuardarVenta" onclick="guardarVenta()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar venta</button>
+                    <button type="button" data-al-pulsar="volverAlPaso1" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
+                    <button type="button" id="btnGuardarVenta" data-al-pulsar="guardarVenta" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Registrar venta</button>
                 </div>
             </div>
         </div>
@@ -305,7 +305,7 @@
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="font-bold text-slate-800">Ticket de venta</h3>
-                <button onclick="modalTicket.cerrar()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button data-al-pulsar="cerrarTicket" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <iframe id="marcoTicket" title="Ticket de venta" class="block w-full h-[50vh] bg-white"></iframe>
             <div id="accionesTicket" class="px-6 py-4 bg-slate-50 border-t border-slate-100 grid grid-cols-2 gap-2"></div>

@@ -31,7 +31,7 @@ async function cargarGastos() {
             <td class="px-6 py-4 text-slate-600">${BI.escapar(g.descripcion || '—')}
                 ${g.movimiento_caja_id ? '<span class="block text-xs text-slate-500">Pagado con efectivo de la caja</span>' : ''}</td>
             <td class="px-6 py-4 text-right font-medium text-slate-800">${BI.moneda(g.monto)}</td>
-            <td class="px-6 py-4 text-right">${BI.botonSoloAdmin({ icono: 'trash-2', titulo: 'Eliminar gasto', alPulsar: `eliminarGasto('${g.id}')` })}</td>
+            <td class="px-6 py-4 text-right">${BI.botonSoloAdmin({ icono: 'trash-2', titulo: 'Eliminar gasto', accion: 'eliminarGasto', argumento: g.id })}</td>
         </tr>`).join('') + BI.filaLimite(COLUMNAS, gastos.length, LIMITE);
     BI.refrescarIconos();
 }

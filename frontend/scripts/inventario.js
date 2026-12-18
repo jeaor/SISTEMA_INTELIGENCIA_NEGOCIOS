@@ -109,24 +109,24 @@ async function cargarProductos() {
             <td class="px-6 py-4 text-slate-800">${BI.moneda(p.precio)}${detalleCosto(p)}</td>
             <td class="px-6 py-4">${estadoStock(p)}</td>
             <td class="px-6 py-4 text-right whitespace-nowrap">
-                <button onclick="ajustarStock('${p.id}')" title="Mover stock" aria-label="Mover stock"
+                <button data-al-pulsar="ajustarStock" data-argumento="${p.id}" title="Mover stock" aria-label="Mover stock"
                     class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                     <i data-lucide="package-plus" class="w-4 h-4"></i>
                 </button>
-                <button onclick="verHistorial('${p.id}')" title="Historial de stock" aria-label="Historial de stock"
+                <button data-al-pulsar="verHistorial" data-argumento="${p.id}" title="Historial de stock" aria-label="Historial de stock"
                     class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
                     <i data-lucide="history" class="w-4 h-4"></i>
                 </button>
                 ${BI.botonSoloAdmin({
                     icono: 'pencil',
                     titulo: 'Editar producto',
-                    alPulsar: `editarProducto('${p.id}')`,
+                    accion: 'editarProducto', argumento: p.id,
                     colorHover: 'indigo',
                 })}
                 ${BI.botonSoloAdmin({
                     icono: 'trash-2',
                     titulo: 'Eliminar producto',
-                    alPulsar: `eliminarProducto('${p.id}')`,
+                    accion: 'eliminarProducto', argumento: p.id,
                 })}
             </td>
         </tr>`).join('') + BI.filaLimite(COLUMNAS, productosMostrados.length, LIMITE);
@@ -141,6 +141,7 @@ async function recargar() {
 
 const modalStock = BI.crearModal('modalStock', 'formStock');
 const cerrarModalStock = () => modalStock.cerrar();
+BI.registrarAcciones({ cerrarModalStock });
 const stockTipo = document.getElementById('stockTipo');
 const stockCantidad = document.getElementById('stockCantidad');
 const stockPrevio = document.getElementById('stockPrevio');
@@ -190,6 +191,7 @@ stockCantidad.addEventListener('input', mostrarStockPrevio);
 
 const modalHistorial = BI.crearModal('modalHistorial');
 const cerrarModalHistorial = () => modalHistorial.cerrar();
+BI.registrarAcciones({ cerrarModalHistorial });
 const TIPOS_MOVIMIENTO = {
     inicial: 'Stock inicial', venta: 'Venta', anulacion: 'Anulación', devolucion: 'Devolución', compra: 'Compra',
     entrada: 'Entrada', salida: 'Salida', conteo: 'Conteo',
@@ -233,6 +235,7 @@ async function verHistorial(id) {
 
 const modalEditar = BI.crearModal('modalEditar', 'formEditar');
 const cerrarModalEditar = () => modalEditar.cerrar();
+BI.registrarAcciones({ cerrarModalEditar });
 const editarNombre = document.getElementById('editarNombre');
 const editarSku = document.getElementById('editarSku');
 const editarCategoria = document.getElementById('editarCategoria');
@@ -359,6 +362,7 @@ function pintarPrevia() {
 
 formProducto.addEventListener('input', pintarPrevia);
 const cerrarModalProducto = () => modal.cerrar();
+BI.registrarAcciones({ cerrarModalProducto, volverADatosProducto: () => pasoProducto(1) });
 
 async function guardarProducto() {
     if (!formProducto.reportValidity()) return;
@@ -429,6 +433,7 @@ function abrirModalCategoria() {
     setTimeout(() => campoCategoria.focus(), 50);
 }
 const cerrarModalCategoria = () => modalCategoria.cerrar();
+BI.registrarAcciones({ cerrarModalCategoria });
 
 campoCategoria.addEventListener('input', ocultarErrorCategoria);
 

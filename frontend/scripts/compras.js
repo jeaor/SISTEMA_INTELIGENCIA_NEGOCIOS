@@ -38,8 +38,8 @@ async function cargarProveedores() {
             <td class="px-6 py-4 text-slate-600">${BI.escapar(p.ruc || '—')}</td>
             <td class="px-6 py-4 text-slate-600">${BI.escapar(p.telefono || '—')}</td>
             <td class="px-6 py-4 text-right whitespace-nowrap">
-                ${BI.botonSoloAdmin({ icono: 'pencil', titulo: 'Editar proveedor', alPulsar: `editarProveedor('${p.id}')`, colorHover: 'indigo' })}
-                ${BI.botonSoloAdmin({ icono: 'trash-2', titulo: 'Eliminar proveedor', alPulsar: `eliminarProveedor('${p.id}')` })}
+                ${BI.botonSoloAdmin({ icono: 'pencil', titulo: 'Editar proveedor', accion: 'editarProveedor', argumento: p.id, colorHover: 'indigo' })}
+                ${BI.botonSoloAdmin({ icono: 'trash-2', titulo: 'Eliminar proveedor', accion: 'eliminarProveedor', argumento: p.id })}
             </td>
         </tr>`).join('');
     BI.refrescarIconos();
@@ -93,7 +93,7 @@ async function cargarCompras() {
             <td class="px-6 py-4 text-slate-600">${BI.escapar(c.comprobante || '—')}</td>
             <td class="px-6 py-4 text-slate-600">${c.lineas.map((l) => `${l.cantidad} × ${BI.escapar(l.producto)} (${BI.moneda(l.costo_unitario)})`).join('<br>')}</td>
             <td class="px-6 py-4 text-right font-medium text-slate-800">${BI.moneda(c.total)}</td>
-            <td class="px-6 py-4 text-right">${BI.botonSoloAdmin({ icono: 'trash-2', titulo: 'Eliminar compra', alPulsar: `eliminarCompra('${c.id}')` })}</td>
+            <td class="px-6 py-4 text-right">${BI.botonSoloAdmin({ icono: 'trash-2', titulo: 'Eliminar compra', accion: 'eliminarCompra', argumento: c.id })}</td>
         </tr>`).join('') + BI.filaLimite(COLUMNAS, compras.length, LIMITE);
     BI.refrescarIconos();
 }
@@ -141,6 +141,7 @@ const compraTotal = document.getElementById('compraTotal');
 
 // La compra se registra en dos pasos: 1. productos, 2. proveedor.
 const mostrarPaso = (paso) => BI.mostrarPaso('modalCompra', paso, paso === 1 ? 'Productos que recibes' : 'Proveedor y factura');
+BI.registrarAcciones({ cerrarModalCompra: () => modal.cerrar(), volverAlPaso1: () => mostrarPaso(1) });
 
 function continuarAlProveedor() {
     // El navegador señala la cantidad o el costo que falte.

@@ -3,6 +3,7 @@
 // devolución de productos y anulación. Lo usa la página de Ventas.
 
 const modalTicket = BI.crearModal('modalTicket');
+BI.registrarAcciones({ cerrarTicket: () => modalTicket.cerrar() });
 const marcoTicket = document.getElementById('marcoTicket');
 const accionesTicket = document.getElementById('accionesTicket');
 
@@ -69,16 +70,16 @@ function ticketHtml(v) {
 function pintarAcciones() {
     const v = ventaAbierta;
     const boton = (icono, texto, accion, clase = 'border border-slate-200 text-slate-700 hover:bg-slate-50') => `
-        <button type="button" onclick="${accion}" class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${clase}">
+        <button type="button" ${BI.atributosAccion(accion)} class="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition ${clase}">
             <i data-lucide="${icono}" class="w-4 h-4"></i>${texto}</button>`;
     const unidades = v.lineas.reduce((s, l) => s + cantidadFinal(l), 0);
     const anulada = v.estado === 'anulado';
     accionesTicket.innerHTML = [
-        v.saldo ? boton('hand-coins', `Cobrar ${BI.moneda(v.saldo)}`, 'cobrarVenta()', 'col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white') : '',
-        boton('printer', 'Imprimir', 'imprimirTicket()'),
-        boton('message-circle', 'WhatsApp', 'enviarTicket()'),
-        BI.esAdmin() && !anulada && unidades > 1 ? boton('undo-2', 'Devolver', 'devolverProductos()') : '',
-        BI.esAdmin() && !anulada ? boton('ban', 'Anular venta', 'anularVenta()', 'border border-rose-200 text-rose-600 hover:bg-rose-50') : '',
+        v.saldo ? boton('hand-coins', `Cobrar ${BI.moneda(v.saldo)}`, 'cobrarVenta', 'col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white') : '',
+        boton('printer', 'Imprimir', 'imprimirTicket'),
+        boton('message-circle', 'WhatsApp', 'enviarTicket'),
+        BI.esAdmin() && !anulada && unidades > 1 ? boton('undo-2', 'Devolver', 'devolverProductos') : '',
+        BI.esAdmin() && !anulada ? boton('ban', 'Anular venta', 'anularVenta', 'border border-rose-200 text-rose-600 hover:bg-rose-50') : '',
     ].join('');
     BI.refrescarIconos();
 }

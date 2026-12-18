@@ -98,7 +98,7 @@
                         <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
                     </div>
                 </div>
-                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                <button data-al-pulsar="logout" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -134,9 +134,9 @@
                 <div id="slider-indicator" class="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.33%-4px)] bg-indigo-50 rounded-lg transition-all duration-300 ease-in-out"></div>
                 
                 <!-- Botones -->
-                <button onclick="cambiarFiltro('diario')" class="relative z-10 px-6 py-2 text-sm font-medium text-indigo-600 transition-colors duration-300" id="btn-diario">Diario</button>
-                <button onclick="cambiarFiltro('semanal')" class="relative z-10 px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors duration-300" id="btn-semanal">Semanal</button>
-                <button onclick="cambiarFiltro('mensual')" class="relative z-10 px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors duration-300" id="btn-mensual">Mensual</button>
+                <button data-al-pulsar="cambiarFiltro" data-argumento="diario" class="relative z-10 px-6 py-2 text-sm font-medium text-indigo-600 transition-colors duration-300" id="btn-diario">Diario</button>
+                <button data-al-pulsar="cambiarFiltro" data-argumento="semanal" class="relative z-10 px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors duration-300" id="btn-semanal">Semanal</button>
+                <button data-al-pulsar="cambiarFiltro" data-argumento="mensual" class="relative z-10 px-6 py-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors duration-300" id="btn-mensual">Mensual</button>
             </div>
 
             <!-- Tarjetas de Métricas -->

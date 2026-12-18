@@ -96,7 +96,7 @@
                         <p id="perfilRol" class="text-xs text-slate-400">Administrador</p>
                     </div>
                 </div>
-                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
+                <button data-al-pulsar="logout" class="p-2 text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors" title="Cerrar Sesión">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -115,11 +115,11 @@
             
             <div class="flex items-center gap-4">
                 <!-- Botón de Agregar Producto (Con onclick) -->
-                <button onclick="abrirModalCategoria()" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                <button data-al-pulsar="abrirModalCategoria" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     Nueva Categoría
                 </button>
-                <button onclick="abrirModalProducto()" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                <button data-al-pulsar="abrirModalProducto" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     Agregar Producto
                 </button>
@@ -212,7 +212,7 @@
                     <h3 id="tituloProducto" data-titulo class="font-bold text-slate-800 text-lg">Datos del producto</h3>
                     <p data-numero-paso class="text-sm text-slate-500">Paso 1 de 2</p>
                 </div>
-                <button type="button" onclick="cerrarModalProducto()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-al-pulsar="cerrarModalProducto" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
             <div class="flex-1 min-h-0 overflow-y-auto lg:grid lg:grid-cols-[1fr_20rem]">
@@ -233,7 +233,7 @@
                                 <select id="prodCategoria" class="block w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
                                     <option value="">Sin categoría</option>
                                 </select>
-                                <button type="button" onclick="abrirModalCategoria()" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 mt-1">Crear una categoría nueva</button>
+                                <button type="button" data-al-pulsar="abrirModalCategoria" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 mt-1">Crear una categoría nueva</button>
                             </div>
                         </div>
                         <div>
@@ -284,12 +284,12 @@
 
             <div class="px-6 py-4 border-t border-slate-200 flex justify-end shrink-0">
                 <div data-paso="1" class="flex gap-3">
-                    <button type="button" onclick="cerrarModalProducto()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
-                    <button type="button" onclick="continuarProducto()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Continuar</button>
+                    <button type="button" data-al-pulsar="cerrarModalProducto" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancelar</button>
+                    <button type="button" data-al-pulsar="continuarProducto" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Continuar</button>
                 </div>
                 <div data-paso="2" hidden class="flex gap-3">
-                    <button type="button" onclick="pasoProducto(1)" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
-                    <button type="button" id="btnGuardarProducto" onclick="guardarProducto()" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar producto</button>
+                    <button type="button" data-al-pulsar="volverADatosProducto" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Volver</button>
+                    <button type="button" id="btnGuardarProducto" data-al-pulsar="guardarProducto" class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar producto</button>
                 </div>
             </div>
         </div>
@@ -300,7 +300,7 @@
         <div role="dialog" aria-modal="true" aria-labelledby="tituloCategoria"
             class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden transform transition-all duration-300 scale-95 opacity-0">
             <!-- Paso 1: escribir el nombre -->
-            <form id="formCategoria" novalidate onsubmit="event.preventDefault(); guardarCategoria();">
+            <form id="formCategoria" novalidate data-al-enviar="guardarCategoria">
                 <div class="p-6 text-center">
                     <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
                         <i data-lucide="tags" class="w-6 h-6"></i>
@@ -321,7 +321,7 @@
                     </div>
                 </div>
                 <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                    <button type="button" onclick="cerrarModalCategoria()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                    <button type="button" data-al-pulsar="cerrarModalCategoria" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
                     <button type="submit" id="btnGuardarCategoria" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Crear categoría</button>
                 </div>
             </form>
@@ -338,8 +338,8 @@
                     <p class="mt-3 text-xs text-slate-400">Aparecerá en la lista de categorías al agregar productos y en el filtro del inventario.</p>
                 </div>
                 <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                    <button type="button" onclick="volverACategoria()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
-                    <button type="button" id="btnConfirmarCategoria" onclick="confirmarCategoria()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Sí, crear categoría</button>
+                    <button type="button" data-al-pulsar="volverACategoria" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                    <button type="button" id="btnConfirmarCategoria" data-al-pulsar="confirmarCategoria" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Sí, crear categoría</button>
                 </div>
             </div>
         </div>
@@ -354,11 +354,11 @@
                     <h3 id="modalStockTitulo" class="font-bold text-slate-800">Mover stock</h3>
                     <p id="stockProducto" class="text-xs text-slate-500 truncate"></p>
                 </div>
-                <button type="button" onclick="cerrarModalStock()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
+                <button type="button" data-al-pulsar="cerrarModalStock" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form id="formStock" class="p-6 space-y-4" onsubmit="event.preventDefault(); guardarStock();">
+            <form id="formStock" class="p-6 space-y-4" data-al-enviar="guardarStock">
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label for="stockTipo" class="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
@@ -381,8 +381,8 @@
                 <button type="submit" class="hidden">Guardar</button>
             </form>
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button type="button" onclick="cerrarModalStock()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
-                <button type="button" id="btnGuardarStock" onclick="guardarStock()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar</button>
+                <button type="button" data-al-pulsar="cerrarModalStock" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button type="button" id="btnGuardarStock" data-al-pulsar="guardarStock" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar</button>
             </div>
         </div>
     </div>
@@ -395,11 +395,11 @@
                     <h3 id="modalEditarTitulo" class="font-bold text-slate-800">Editar producto</h3>
                     <p id="editarActual" class="text-xs text-slate-500 truncate"></p>
                 </div>
-                <button type="button" onclick="cerrarModalEditar()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
+                <button type="button" data-al-pulsar="cerrarModalEditar" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form id="formEditar" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto" onsubmit="event.preventDefault(); guardarEdicion();">
+            <form id="formEditar" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto" data-al-enviar="guardarEdicion">
                 <div>
                     <label for="editarNombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre del producto</label>
                     <input id="editarNombre" type="text" required maxlength="150" class="block w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm bg-white">
@@ -437,8 +437,8 @@
                 <button type="submit" class="hidden">Guardar</button>
             </form>
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button type="button" onclick="cerrarModalEditar()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
-                <button type="button" id="btnGuardarEdicion" onclick="guardarEdicion()" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar</button>
+                <button type="button" data-al-pulsar="cerrarModalEditar" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cancelar</button>
+                <button type="button" id="btnGuardarEdicion" data-al-pulsar="guardarEdicion" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">Guardar</button>
             </div>
         </div>
     </div>
@@ -451,7 +451,7 @@
                     <h3 id="modalHistorialTitulo" class="font-bold text-slate-800">Historial de stock</h3>
                     <p id="historialProducto" class="text-xs text-slate-500 truncate"></p>
                 </div>
-                <button type="button" onclick="cerrarModalHistorial()" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
+                <button type="button" data-al-pulsar="cerrarModalHistorial" aria-label="Cerrar" class="text-slate-400 hover:text-slate-600 transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -470,7 +470,7 @@
                 </table>
             </div>
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button type="button" onclick="cerrarModalHistorial()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cerrar</button>
+                <button type="button" data-al-pulsar="cerrarModalHistorial" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition">Cerrar</button>
             </div>
         </div>
     </div>
