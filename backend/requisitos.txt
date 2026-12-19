@@ -16,6 +16,8 @@ alembic==1.20.1
 bcrypt==5.1.0
 PyJWT==2.15.1
 
+# Consulta de DNI (y cliente de las pruebas)
+httpx==0.29.0
+
 # Pruebas
 pytest==9.2.0
-httpx==0.29.0

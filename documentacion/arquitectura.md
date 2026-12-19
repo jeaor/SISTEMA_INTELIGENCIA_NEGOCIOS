@@ -74,5 +74,6 @@ Decisiones principales:
 ## Clientes (migración 0006)
 
 - Los clientes se registran **en Ventas**, al cobrar: se busca a quien compra por su DNI (8 dígitos) o su celular (9 dígitos, con o sin +51) y, si no existe, se registra ahí mismo. Sin datos, la venta es para «Público general». La página Clientes no crea clientes: muestra su historial y sus deudas, y permite corregir sus datos.
+- Si el DNI no está registrado, `GET /api/clientes/consulta-dni/{dni}` propone el nombre con el servicio externo apisperu.com (`servicios/consulta_dni.py`). Lo consulta el servidor, con `APISPERU_TOKEN` de `backend/.env`; sin token, sin internet o sin cupo, el nombre se escribe a mano. Solo se envía el DNI, y cada usuario puede hacer 30 consultas cada 10 minutos.
 - `clientes.dni` es opcional y único (`^[0-9]{8}$`); el celular no es único, porque varias personas pueden compartirlo, y entonces Ventas pide elegir.
 - `GET /api/clientes` acepta `dni` y `celular` (búsqueda exacta) y `desde`/`hasta` (clientes que compraron en esas fechas). `GET /api/ventas` acepta `desde`/`hasta` (días locales, ambos incluidos), y `buscar` también encuentra por DNI o celular.

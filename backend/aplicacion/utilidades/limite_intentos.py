@@ -62,5 +62,8 @@ fallos_por_cuenta = LimitadorIntentos(maximo=5, ventana_segundos=15 * 60)
 fallos_por_equipo = LimitadorIntentos(maximo=20, ventana_segundos=15 * 60)
 # Registro: 5 cuentas nuevas por equipo cada hora.
 registros_por_equipo = LimitadorIntentos(maximo=5, ventana_segundos=60 * 60)
+# Consulta de DNI: 30 por usuario cada 10 minutos, para que nadie agote el cupo
+# mensual del servicio ni lo use para averiguar nombres en masa.
+consultas_dni_por_usuario = LimitadorIntentos(maximo=30, ventana_segundos=10 * 60)
 
-TODOS = (fallos_por_cuenta, fallos_por_equipo, registros_por_equipo)
+TODOS = (fallos_por_cuenta, fallos_por_equipo, registros_por_equipo, consultas_dni_por_usuario)

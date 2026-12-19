@@ -876,3 +876,73 @@ def test_ventas_y_clientes_se_filtran_por_fecha(cliente_reversible, cabeceras, d
 
     assert nombres_clientes("desde=2020-01-01&hasta=2020-01-31") == ["Fecha pytest"]
     assert "Fecha pytest" not in nombres_clientes("desde=2020-02-01")
+
+
+# ------------------------------------------- Nombre por DNI (servicio externo)
+
+@pytest.fixture
+def servicio_dni(monkeypatch):
+    """Simula apisperu.com: devuelve lo indicado y anota cada llamada."""
+    import httpx
+    from pydantic import SecretStr
+
+    from aplicacion.configuracion.configuracion_general import obtener_configuracion
+    from aplicacion.servicios import consulta_dni
+
+    monkeypatch.setattr(obtener_configuracion(), "apisperu_token", SecretStr("token-pytest"))
+    llamadas = []
+
+    def responder(codigo=200, **contenido):
+        def falso_get(url, **opciones):
+            llamadas.append((url, opciones))
+            if codigo is None:
+                raise httpx.ConnectTimeout("sin internet")
+            return httpx.Response(codigo, **contenido)
+
+        monkeypatch.setattr(consulta_dni.httpx, "get", falso_get)
+        return llamadas
+
+    return responder
+
+
+def _consultar_dni(cabeceras, dni="45678912"):
+    return cliente.get(f"/api/clientes/consulta-dni/{dni}", headers=cabeceras)
+
+
+def test_consulta_dni_devuelve_el_nombre_sin_exponer_el_token(cabeceras, servicio_dni):
+    llamadas = servicio_dni(json={"dni": "45678912", "nombres": "ROSA  MARÍA", "apellidoPaterno": "QUISPE",
+                                  "apellidoMaterno": "ÑAUPARI", "codVerifica": "1"})
+    respuesta = _consultar_dni(cabeceras)
+    assert respuesta.json() == {"estado": "encontrado", "nombre": "Rosa María Quispe Ñaupari"}
+    url, opciones = llamadas[0]
+    assert url.endswith("/dni/45678912") and "token-pytest" not in url
+    assert opciones["headers"]["Authorization"] == "Bearer token-pytest"
+
+
+@pytest.mark.parametrize("simulado, estado", [
+    ({"json": {"success": False, "message": "No se encontraron resultados."}}, "no_encontrado"),
+    ({"codigo": 401, "json": {"message": "Token inválido."}}, "no_disponible"),
+    ({"codigo": 200, "text": "<html>"}, "no_disponible"),
+    ({"codigo": None}, "no_disponible"),
+])
+def test_consulta_dni_nunca_falla_aunque_falle_el_servicio(cabeceras, servicio_dni, simulado, estado):
+    servicio_dni(**simulado)
+    respuesta = _consultar_dni(cabeceras)
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"estado": estado, "nombre": None}
+
+
+def test_consulta_dni_sin_token_no_llama_al_servicio(cabeceras):
+    assert _consultar_dni(cabeceras).json()["estado"] == "no_configurado"
+
+
+def test_consulta_dni_exige_sesion_y_dni_valido(cabeceras):
+    assert _consultar_dni({}).status_code == 401
+    assert _consultar_dni(cabeceras, "1234567").status_code == 422
+
+
+def test_consulta_dni_limita_las_consultas_por_usuario(cabeceras, servicio_dni):
+    llamadas = servicio_dni(json={"success": False})
+    for _ in range(31):
+        ultima = _consultar_dni(cabeceras)
+    assert ultima.json()["estado"] == "no_disponible" and len(llamadas) == 30

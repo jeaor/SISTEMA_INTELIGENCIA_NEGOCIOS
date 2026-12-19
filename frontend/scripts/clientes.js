@@ -8,6 +8,7 @@ const tablaClientes = document.getElementById('tablaClientes');
 const buscarCliente = document.getElementById('buscarCliente');
 const filtroDesde = document.getElementById('filtroDesde');
 const filtroHasta = document.getElementById('filtroHasta');
+const btnLimpiarFechas = document.getElementById('btnLimpiarFechas');
 const COLUMNAS = 5;
 const LIMITE = 500;
 
@@ -39,6 +40,7 @@ function filtrosActuales() {
 
 async function cargarClientes() {
     const filtros = filtrosActuales();
+    btnLimpiarFechas.classList.toggle('hidden', !filtros.desde && !filtros.hasta);
     const filtrando = Object.keys(filtros).length > 0;
     if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) {
         BI.filaEstado(tablaClientes, COLUMNAS, 'vacio', 'Revisa las fechas',
@@ -179,6 +181,13 @@ async function guardarCliente() {
 buscarCliente.addEventListener('input', BI.demorar(cargarClientes));
 filtroDesde.addEventListener('change', cargarClientes);
 filtroHasta.addEventListener('change', cargarClientes);
+// Quita solo las fechas: lo escrito en el buscador se conserva.
+btnLimpiarFechas.addEventListener('click', () => {
+    filtroDesde.value = '';
+    filtroHasta.value = '';
+    cargarClientes();
+    filtroDesde.focus();
+});
 document.getElementById('btnExportar').addEventListener('click', exportarClientes);
 
 recargar();

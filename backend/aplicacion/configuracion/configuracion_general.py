@@ -56,6 +56,10 @@ class ConfiguracionGeneral(BaseSettings):
     # PATH y en Archivos de programa. Debe ser de la versión de PostgreSQL o superior.
     ruta_pg_dump: str | None = None
 
+    # Token de apisperu.com para traer el nombre por DNI en Nueva Venta. Sin él,
+    # el nombre se escribe a mano.
+    apisperu_token: SecretStr | None = None
+
     # Orígenes del navegador que pueden llamar a la API cuando el frontend no lo
     # sirve el propio backend (por ejemplo, Live Server de VS Code).
     origenes_permitidos: list[str] = [

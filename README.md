@@ -114,6 +114,10 @@ Al cambiar una contraseña se cierran todas las demás sesiones de esa cuenta.
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
+### Nombre del cliente por DNI (opcional)
+
+Para que Nueva Venta traiga el nombre al escribir un DNI no registrado, cree una cuenta en https://apisperu.com, ponga su token en `APISPERU_TOKEN` de `backend/.env` y reinicie el servidor. Para apagarlo, deje el valor vacío. El DNI consultado se envía a ese servicio externo.
+
 ## Ejecutar el backend
 
 Desde `backend`, con el entorno virtual activo:

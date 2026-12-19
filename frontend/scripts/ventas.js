@@ -10,6 +10,7 @@ const buscarVenta = document.getElementById('buscarVenta');
 const filtroEstado = document.getElementById('filtroEstado');
 const filtroDesde = document.getElementById('filtroDesde');
 const filtroHasta = document.getElementById('filtroHasta');
+const btnLimpiarFechas = document.getElementById('btnLimpiarFechas');
 const avisoPorCobrar = document.getElementById('avisoPorCobrar');
 const COLUMNAS = 7;
 const LIMITE = 200;
@@ -81,6 +82,7 @@ function filtrosActuales() {
 
 async function cargarVentas() {
     const filtros = filtrosActuales();
+    btnLimpiarFechas.classList.toggle('hidden', !filtros.desde && !filtros.hasta);
     if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) {
         BI.filaEstado(tablaVentas, COLUMNAS, 'vacio', 'Revisa las fechas',
             'La fecha «Desde» no puede ser posterior a «Hasta».');
@@ -484,6 +486,7 @@ function formularioNuevoCliente(dato) {
             <div>
                 <label for="nuevoNombre" class="block text-xs font-medium text-slate-600 mb-1">Nombre completo *</label>
                 <input id="nuevoNombre" type="text" maxlength="150" autocomplete="off" class="${clasesCampo}">
+                <p id="avisoNombre" class="mt-1 text-xs text-slate-500"></p>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -501,10 +504,58 @@ function formularioNuevoCliente(dato) {
             </div>
         </div>`);
     document.getElementById('nuevoNombre').focus();
+    completarNombrePorDni();
 }
+
+// Nombre según el DNI (servicio externo, a través del servidor). Es solo una
+// ayuda: si falla, el nombre se escribe a mano. Se recuerdan los ya encontrados
+// para no gastar otra consulta.
+const nombresPorDni = new Map();
+
+async function completarNombrePorDni() {
+    const campoNombre = document.getElementById('nuevoNombre');
+    const campoDni = document.getElementById('nuevoDni');
+    const aviso = document.getElementById('avisoNombre');
+    const dni = campoDni.value.trim();
+
+    // Si cambió el DNI, el nombre traído para el anterior ya no corresponde.
+    if (campoNombre.dataset.traido && campoNombre.value === campoNombre.dataset.traido) campoNombre.value = '';
+    delete campoNombre.dataset.traido;
+    aviso.textContent = '';
+    if (!/^\d{8}$/.test(dni) || campoNombre.value.trim()) return;
+
+    aviso.textContent = 'Buscando el nombre… También puedes escribirlo.';
+    let consulta = nombresPorDni.get(dni);
+    if (!consulta) {
+        try {
+            consulta = await BI.api(`/clientes/consulta-dni/${dni}`);
+        } catch {
+            consulta = { estado: 'no_disponible' };
+        }
+        if (consulta.estado === 'encontrado') nombresPorDni.set(dni, consulta);
+    }
+    // Mientras tanto se pudo cerrar el formulario o cambiar el DNI.
+    if (!campoNombre.isConnected || campoDni.value.trim() !== dni) return;
+    if (campoNombre.value.trim()) {
+        aviso.textContent = ''; // Ya lo escribieron a mano: se respeta.
+        return;
+    }
+    if (consulta.estado === 'encontrado') {
+        campoNombre.value = consulta.nombre;
+        campoNombre.dataset.traido = consulta.nombre;
+    }
+    aviso.textContent = {
+        encontrado: 'Nombre encontrado por DNI. Verifícalo antes de registrar.',
+        no_encontrado: 'No se encontró el nombre de ese DNI. Escríbelo a mano.',
+        no_disponible: 'La búsqueda de nombres no está disponible ahora. Escríbelo a mano.',
+    }[consulta.estado] || '';
+}
+
+let documentoBuscando = null; // una búsqueda a la vez (Enter y automática pueden coincidir)
 
 async function buscarClienteVenta() {
     const texto = inputDocumento.value.trim();
+    if (documentoBuscando) return; // al terminar se revisa si el documento cambió
     clienteVenta = null;
     if (!texto) {
         resultadoCliente.innerHTML = '';
@@ -516,13 +567,19 @@ async function buscarClienteVenta() {
         return;
     }
     let encontrados;
+    documentoBuscando = texto;
     try {
         encontrados = await BI.conBotonOcupado(document.getElementById('btnBuscarCliente'),
             () => BI.api(`/clientes?${new URLSearchParams({ ...dato, limite: 20 })}`), 'Buscando…');
     } catch (error) {
+        if (inputDocumento.value.trim() !== texto) return buscarDniCompleto();
         pintarResultado(`<p class="text-sm text-rose-600">No se pudo buscar al cliente. ${BI.escapar(error.message)}</p>`);
         return;
+    } finally {
+        documentoBuscando = null;
     }
+    // Si mientras tanto cambió el documento o se cerró la venta, ya no corresponde.
+    if (inputDocumento.value.trim() !== texto) return buscarDniCompleto();
     if (encontrados.length === 1) {
         elegirClienteVenta(encontrados[0]);
     } else if (encontrados.length > 1) {
@@ -590,11 +647,22 @@ inputDocumento.addEventListener('keydown', (evento) => {
     evento.preventDefault();
     buscarClienteVenta();
 });
+// Al completar un DNI se busca solo. Los que empiezan con 9 (o 519) pueden ser
+// un celular a medio escribir: esos se buscan con Enter o «Buscar».
+const buscarDniCompleto = BI.demorar(() => {
+    const texto = inputDocumento.value.trim();
+    if (/^\d{8}$/.test(texto) && !/^(51)?9/.test(texto) && !clienteVenta && !resultadoCliente.innerHTML) buscarClienteVenta();
+}, 400);
 inputDocumento.addEventListener('input', () => {
     if (clienteVenta || resultadoCliente.innerHTML) {
         clienteVenta = null;
         resultadoCliente.innerHTML = '';
     }
+    buscarDniCompleto();
+});
+// Si se corrige o agrega el DNI en el formulario de cliente nuevo, se busca su nombre.
+resultadoCliente.addEventListener('input', (evento) => {
+    if (evento.target.id === 'nuevoDni') completarNombrePorDni();
 });
 resultadoCliente.addEventListener('keydown', (evento) => {
     if (evento.key !== 'Enter' || evento.target.tagName !== 'INPUT') return;
@@ -672,6 +740,13 @@ buscarVenta.addEventListener('input', BI.demorar(cargarVentas));
 filtroEstado.addEventListener('change', cargarVentas);
 filtroDesde.addEventListener('change', cargarVentas);
 filtroHasta.addEventListener('change', cargarVentas);
+// Quita solo las fechas: el buscador y el estado se conservan.
+btnLimpiarFechas.addEventListener('click', () => {
+    filtroDesde.value = '';
+    filtroHasta.value = '';
+    cargarVentas();
+    filtroDesde.focus();
+});
 inputDescuento.addEventListener('input', actualizarTotales);
 avisoPorCobrar.addEventListener('click', () => {
     filtroEstado.value = 'pendiente';

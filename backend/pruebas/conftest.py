@@ -34,6 +34,8 @@ def _preparar_variables() -> None:
     # Desactiva el registro público aunque .env lo tenga abierto: las pruebas
     # que lo necesitan lo activan ellas mismas.
     os.environ["REGISTRO_PUBLICO_HABILITADO"] = "false"
+    # Las pruebas nunca gastan consultas del servicio real de DNI.
+    os.environ["APISPERU_TOKEN"] = ""
 
 
 _preparar_variables()

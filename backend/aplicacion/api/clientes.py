@@ -1,12 +1,15 @@
 import uuid
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Path, Query, status
 
 from aplicacion.api.dependencias import SesionBD, UsuarioActual, UsuarioAdministrador
-from aplicacion.esquemas.clientes import ClienteCrear, ClienteListado, ResumenClientes
+from aplicacion.esquemas.clientes import ClienteCrear, ClienteListado, ConsultaDni, ResumenClientes
 from aplicacion.repositorios import estadisticas
 from aplicacion.servicios import catalogo as servicio
+from aplicacion.servicios import consulta_dni
+from aplicacion.utilidades.limite_intentos import consultas_dni_por_usuario
 from aplicacion.utilidades.texto import patron_busqueda
 
 enrutador = APIRouter(prefix="/clientes", tags=["Clientes"])
@@ -32,6 +35,17 @@ def listar(
 @enrutador.get("/resumen", response_model=ResumenClientes)
 def resumen(sesion: SesionBD, _: UsuarioActual):
     return estadisticas.resumen_clientes(sesion)
+
+
+@enrutador.get("/consulta-dni/{dni}", response_model=ConsultaDni)
+def consultar_dni(dni: Annotated[str, Path(pattern=r"^[0-9]{8}$")], usuario: UsuarioActual):
+    """Nombre de un cliente nuevo según un servicio externo. No guarda nada."""
+    if consulta_dni.esta_configurada():
+        clave = str(usuario.id)
+        if consultas_dni_por_usuario.segundos_de_espera(clave):
+            return ConsultaDni(estado="no_disponible")
+        consultas_dni_por_usuario.registrar(clave)
+    return consulta_dni.consultar(dni)
 
 
 @enrutador.post("", status_code=status.HTTP_201_CREATED, response_model=ClienteListado)

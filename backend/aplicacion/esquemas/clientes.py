@@ -1,6 +1,7 @@
 import re
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -53,6 +54,11 @@ class ClienteListado(BaseModel):
     ultima_compra: datetime | None
     total_gastado: Monto
     deuda: Monto
+
+
+class ConsultaDni(BaseModel):
+    estado: Literal["encontrado", "no_encontrado", "no_disponible", "no_configurado"]
+    nombre: str | None = None
 
 
 class ResumenClientes(BaseModel):
